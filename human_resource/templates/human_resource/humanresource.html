@@ -11,186 +11,630 @@
 </head>
 <body class="bg-slate-100 font-sans text-slate-800 min-h-screen">
 
-    <!-- Success Notification Toast (Hidden by default) -->
-    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-emerald-600 text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3 border border-emerald-500">
-            <i class="fa-solid fa-circle-check text-xl"></i>
+    <!-- Notification Toast (Hidden by default) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none max-w-md">
+        <div id="toastCard" class="bg-emerald-600 text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3 border border-emerald-500">
+            <i id="toastIcon" class="fa-solid fa-circle-check text-xl shrink-0"></i>
             <div>
                 <p class="font-semibold text-sm" id="toastTitle">Success</p>
-                <p class="text-xs text-emerald-100" id="toastMessage">Data saved successfully.</p>
+                <p class="text-xs text-emerald-100 break-words" id="toastMessage">Data saved successfully.</p>
             </div>
         </div>
     </div>
 
-    <!-- Top Header -->
-    <header class="bg-slate-900 text-white shadow-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row justify-between items-center gap-4">
-            <h1 class="text-2xl font-bold tracking-tight">
-                Human Resource
-            </h1>
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs hidden z-30 lg:hidden"></div>
 
-            <!-- Action Buttons -->
-            <div class="flex items-center gap-3">
-                <a href="{% url 'Home:index' %}"
-                   class="inline-flex items-center justify-center bg-rose-600/90 hover:bg-rose-600 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition cursor-pointer gap-1.5">
-                    <i class="fa-solid fa-house"></i> Home
-                </a>
-                <button onclick="openModal('employeeModal')"
-                        class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-medium shadow-sm transition duration-150 flex items-center gap-2 cursor-pointer">
-                    <i class="fa-solid fa-plus"></i> Add Employee
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Container -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-
-        <!-- Three Summary Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-
-            <!-- Total Staff Card -->
-            <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex items-center gap-4">
-                <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-users"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Staff</p>
-                    <p class="text-2xl font-bold text-slate-900 mt-1" id="totalStaffCount">0</p>
-                </div>
-            </div>
-
-            <!-- Present Today Card -->
-            <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex items-center gap-4">
-                <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-shield-halved"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Present Today</p>
-                    <p class="text-2xl font-bold text-slate-900 mt-1" id="presentTodayCount">0</p>
-                </div>
-            </div>
-
-            <!-- On Leave / Off Card -->
-            <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex items-center gap-4">
-                <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center text-xl shrink-0">
-                    <i class="fa-solid fa-user-clock"></i>
-                </div>
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">On Leave / Off</p>
-                    <p class="text-2xl font-bold text-slate-900 mt-1" id="onLeaveCount">0</p>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- Employees & Roles Table Card -->
-        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="p-6 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <h2 class="text-xl font-bold text-slate-900">
-                    Employees &amp; Roles
-                </h2>
-
-                <!-- Search & Department Filter -->
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                        <input type="text" id="searchInput" oninput="renderEmployees()" placeholder="Search"
-                               class="pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-56">
+    <div class="min-h-screen flex">
+        <!-- Left Sidebar -->
+        <aside id="hrSidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-slate-900 text-white flex flex-col shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-xl">
+            <!-- Sidebar Brand / Title -->
+            <div class="px-5 py-5 border-b border-slate-800 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center">
+                        <i class="fa-solid fa-wheat-awn"></i>
                     </div>
-                    <select id="departmentFilter" onchange="renderEmployees()"
-                            class="px-3.5 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
-                        <option value="">Department</option>
-                        <option value="Milling & Hulling">Milling &amp; Hulling</option>
-                        <option value="Packing & Baling">Packing &amp; Baling</option>
-                        <option value="Loading & Dispatch">Loading &amp; Dispatch</option>
-                        <option value="Accounts & Admin">Accounts &amp; Admin</option>
-                    </select>
+                    <div>
+                        <span class="block text-sm font-bold tracking-tight text-white">Mill HR</span>
+                        <span class="block text-[11px] text-slate-400">Management System</span>
+                    </div>
                 </div>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left text-sm text-slate-700">
-                    <thead class="bg-slate-50 text-slate-600 text-xs font-semibold border-b border-slate-200">
-                        <tr>
-                            <th class="py-3.5 px-6">Name</th>
-                            <th class="py-3.5 px-6">Role</th>
-                            <th class="py-3.5 px-6">Department</th>
-                            <th class="py-3.5 px-6">Pay Rate</th>
-                            <th class="py-3.5 px-6">Status</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-200" id="employeeTableBody">
-                        <!-- Rows rendered dynamically via JavaScript -->
-                    </tbody>
-                </table>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Modal: Add Employee -->
-    <div id="employeeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-            <div class="flex justify-between items-center border-b pb-3">
-                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                    <i class="fa-solid fa-user-plus text-emerald-600"></i> Add Employee
-                </h3>
-                <button onclick="closeModal('employeeModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <button type="button" onclick="toggleSidebar(false)" class="lg:hidden text-slate-400 hover:text-white cursor-pointer">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <form id="employeeForm" onsubmit="submitEmployee(event)" class="space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Full Name</label>
-                    <input type="text" id="empName" required placeholder="e.g. Samuel Mwangi"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Role</label>
-                    <input type="text" id="empRole" required placeholder="e.g. Miller Operator"
-                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Department</label>
-                        <select id="empDepartment" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                            <option value="Milling & Hulling">Milling &amp; Hulling</option>
-                            <option value="Packing & Baling">Packing &amp; Baling</option>
-                            <option value="Loading & Dispatch">Loading &amp; Dispatch</option>
-                            <option value="Accounts & Admin">Accounts &amp; Admin</option>
-                        </select>
+
+            <!-- 5 Sidebar Navigation / Action Buttons -->
+            <nav class="flex-1 px-3 py-5 space-y-2 overflow-y-auto">
+                <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">HR Controls</p>
+
+                <!-- 1. Home -->
+                <a href="{% url 'Home:index' %}"
+                   class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150">
+                    <i class="fa-solid fa-house w-4 text-center text-rose-400"></i>
+                    <span>Home</span>
+                </a>
+
+                <!-- 2. Add Employee -->
+                <button type="button" onclick="openAddEmployeeModal(); toggleSidebar(false);"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+                    <i class="fa-solid fa-user-plus w-4 text-center text-emerald-400"></i>
+                    <span>Add Employee</span>
+                </button>
+
+                <!-- 3. Update Employee -->
+                <button type="button" onclick="openUpdateModal(); toggleSidebar(false);"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+                    <i class="fa-solid fa-user-pen w-4 text-center text-amber-400"></i>
+                    <span>Update Employee</span>
+                </button>
+
+                <!-- 4. Mark Employee Daily Attendance -->
+                <button type="button" onclick="openAttendanceModal(); toggleSidebar(false);"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+                    <i class="fa-solid fa-clipboard-user w-4 text-center text-blue-400"></i>
+                    <span>Mark Daily Attendance</span>
+                </button>
+
+                <!-- 5. Process Payment -->
+                <button type="button" onclick="openPaymentModal(); toggleSidebar(false);"
+                        class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+                    <i class="fa-solid fa-money-bill-wave w-4 text-center text-purple-400"></i>
+                    <span>Process Payment</span>
+                </button>
+            </nav>
+
+            <!-- Sidebar Footer -->
+            <div class="px-4 py-3 border-t border-slate-800 text-xs text-slate-400 flex items-center justify-between">
+                <span>Shift Status</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">Mill Active</span>
+            </div>
+        </aside>
+
+        <!-- Right Content Wrapper -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Top Header -->
+            <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="toggleSidebar(true)"
+                                class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100 cursor-pointer">
+                            <i class="fa-solid fa-bars"></i>
+                        </button>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+                            Human Resource
+                        </h1>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Pay Rate (KES)</label>
-                        <input type="number" id="empPayRate" required min="0" step="0.01" placeholder="e.g. 700.00"
-                               class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <span class="text-xs sm:text-sm text-slate-500 hidden sm:inline" id="currentDateLabel"></span>
+                </div>
+            </header>
+
+            <!-- Main Container -->
+            <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+                <!-- Three Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+                    <!-- Total Staff Card -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex items-center gap-4">
+                        <div class="w-12 h-12 bg-blue-100 text-blue-700 rounded-lg flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Staff</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1" id="totalStaffCount">0</p>
+                        </div>
+                    </div>
+
+                    <!-- Present Today Card -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex items-center gap-4">
+                        <div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-lg flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">Present Today</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1" id="presentTodayCount">0</p>
+                        </div>
+                    </div>
+
+                    <!-- On Leave / Off Card -->
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-slate-200 flex items-center gap-4">
+                        <div class="w-12 h-12 bg-amber-100 text-amber-700 rounded-lg flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-user-clock"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">On Leave / Off</p>
+                            <p class="text-2xl font-bold text-slate-900 mt-1" id="onLeaveCount">0</p>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Employees & Roles Table Card with Query Filters -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="p-6 border-b border-slate-200 bg-white space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                            <div>
+                                <h2 class="text-xl font-bold text-slate-900">
+                                    Employees &amp; Roles
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5" id="tableResultCount">Showing 0 of 0 employees</p>
+                            </div>
+
+                            <!-- Search & Reset Queries -->
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1 sm:flex-initial">
+                                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                                    <input type="text" id="searchInput" oninput="renderEmployees()" placeholder="Search name, ID, role..."
+                                           class="pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 w-full sm:w-60">
+                                </div>
+                                <button type="button" onclick="resetTableQueries()"
+                                        class="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer shrink-0"
+                                        title="Reset all filters">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i>Reset
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Query Controls: Department, Employee Status, Gender, Payment Method -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                            <!-- Query 1: Department -->
+                            <div>
+                                <label for="departmentFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                    Department
+                                </label>
+                                <select id="departmentFilter" onchange="renderEmployees()"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">All Departments</option>
+                                    <option value="Store">Store</option>
+                                    <option value="Sales">Sales</option>
+                                    <option value="Packing">Packing</option>
+                                    <option value="Management">Management</option>
+                                    <option value="Milling">Milling</option>
+                                    <option value="Transport">Transport</option>
+                                </select>
+                            </div>
+
+                            <!-- Query 2: Employee Status -->
+                            <div>
+                                <label for="statusFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                    Employee Status
+                                </label>
+                                <select id="statusFilter" onchange="renderEmployees()"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">All Statuses</option>
+                                    <option value="Active">Active</option>
+                                    <option value="On Leave">On Leave</option>
+                                    <option value="Suspended">Suspended</option>
+                                    <option value="Terminated">Terminated</option>
+                                </select>
+                            </div>
+
+                            <!-- Query 3: Gender -->
+                            <div>
+                                <label for="genderFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                    Gender
+                                </label>
+                                <select id="genderFilter" onchange="renderEmployees()"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">All Genders</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+
+                            <!-- Query 4: Payment Method -->
+                            <div>
+                                <label for="paymentMethodFilter" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
+                                    Payment Method
+                                </label>
+                                <select id="paymentMethodFilter" onchange="renderEmployees()"
+                                        class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="">All Payment Methods</option>
+                                    <option value="Mobile Money (M-Pesa)">Mobile Money (M-Pesa)</option>
+                                    <option value="Cash">Cash</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm text-slate-700">
+                            <thead class="bg-slate-50 text-slate-600 text-xs font-semibold border-b border-slate-200">
+                                <tr>
+                                    <th class="py-3.5 px-6">Emp ID</th>
+                                    <th class="py-3.5 px-6">Name</th>
+                                    <th class="py-3.5 px-6">ID Number</th>
+                                    <th class="py-3.5 px-6">Gender</th>
+                                    <th class="py-3.5 px-6">Job Title</th>
+                                    <th class="py-3.5 px-6">Department</th>
+                                    <th class="py-3.5 px-6">Pay Basis</th>
+                                    <th class="py-3.5 px-6">Payment Method</th>
+                                    <th class="py-3.5 px-6">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-200" id="employeeTableBody">
+                                <!-- Rows rendered dynamically via JavaScript -->
+                            </tbody>
+                        </table>
                     </div>
                 </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Modal 1: Add Employee (3 Sub-Forms: Personal Information, Job Assignment, Payment Information) -->
+    <div id="employeeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <!-- Modal Header -->
+            <div class="flex justify-between items-center border-b px-6 py-4 bg-slate-50">
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Status</label>
-                    <select id="empStatus" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                        <option value="Active">Active</option>
-                        <option value="On Leave">On Leave</option>
+                    <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-user-plus text-emerald-600"></i> Add New Employee
+                    </h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Employee ID (letters + numbers) is generated automatically upon saving</p>
+                </div>
+                <button type="button" onclick="closeModal('employeeModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body with 3 Sub-Forms -->
+            <div class="p-6 overflow-y-auto space-y-6">
+
+                <!-- Form 1: Personal Information -->
+                <form id="personalInfoForm" class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs flex items-center justify-center">1</span>
+                            Personal Information
+                        </h4>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Full Name</label>
+                            <input type="text" id="empFullName" required placeholder="e.g. Samuel Mwangi"
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">ID Number</label>
+                            <input type="text" id="empIdNumber" required maxlength="11" placeholder="e.g. 31234567"
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Phone Number</label>
+                            <input type="tel" id="empPhone" required maxlength="10" placeholder="e.g. 0712345678"
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Gender</label>
+                            <select id="empGender" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                <option value="">-- Select --</option>
+                                <option value="Male">Male</option>
+                                <option value="Female">Female</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Date of Birth</label>
+                            <input type="date" id="empDob" required
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Emergency Number</label>
+                            <input type="text" id="empEmergencyNumber" required maxlength="15" placeholder="e.g. 0722000111"
+                                   class="w-full px-3 py-2 bg-white text-slate-800 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Form 2: Job Assignment -->
+                <form id="jobAssignmentForm" class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">2</span>
+                            Job Assignment
+                        </h4>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Department</label>
+                            <select id="empDepartment" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- Select Department --</option>
+                                <option value="Store">Store</option>
+                                <option value="Sales">Sales</option>
+                                <option value="Packing">Packing</option>
+                                <option value="Management">Management</option>
+                                <option value="Milling">Milling</option>
+                                <option value="Transport">Transport</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Job Title</label>
+                            <select id="empJobTitle" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- Select Job Title --</option>
+                                <option value="Milling">Milling</option>
+                                <option value="Sales">Sales</option>
+                                <option value="Driver">Driver</option>
+                                <option value="Store Keeper">Store Keeper</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employment Type</label>
+                            <select id="empEmploymentType" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- Select Type --</option>
+                                <option value="Permanent">Permanent</option>
+                                <option value="Contract">Contract</option>
+                                <option value="Casual/Daily">Casual/Daily</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Date Hired</label>
+                            <input type="date" id="empDateHired" required
+                                   class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employment Status</label>
+                            <select id="empStatus" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Active">Active</option>
+                                <option value="On Leave">On Leave</option>
+                                <option value="Suspended">Suspended</option>
+                                <option value="Terminated">Terminated</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Form 3: Payment Information -->
+                <form id="paymentInfoForm" class="bg-slate-50/70 border border-slate-200 rounded-xl p-4 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+                        <h4 class="text-sm font-bold uppercase tracking-wider text-slate-800 flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-purple-600 text-white text-xs flex items-center justify-center">3</span>
+                            Payment Information
+                        </h4>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Basis</label>
+                            <select id="empPaymentBasis" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                <option value="">-- Select Basis --</option>
+                                <option value="Monthly">Monthly</option>
+                                <option value="Daily">Daily</option>
+                                <option value="Per Bale">Per Bale</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Method</label>
+                            <select id="empPaymentMethod" onchange="toggleMobileMoneyFields()" required
+                                    class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                                <option value="">-- Select Method --</option>
+                                <option value="Mobile Money (M-Pesa)">Mobile Money (M-Pesa)</option>
+                                <option value="Cash">Cash</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <!-- Activated ONLY when Mobile Money (M-Pesa) is selected -->
+                        <div>
+                            <label id="mpesaLabel" class="block text-xs font-semibold uppercase text-slate-400 mb-1">M-Pesa Number</label>
+                            <input type="tel" id="empMpesaNumber" maxlength="10" disabled placeholder="Select Mobile Money (M-Pesa)"
+                                   class="w-full px-3 py-2 bg-slate-100 text-slate-400 border border-slate-200 rounded-lg text-sm cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        </div>
+
+                        <!-- KRA PIN always active and independent of Payment Method -->
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">KRA PIN</label>
+                            <input type="text" id="empKraPin" required maxlength="20" placeholder="e.g. A001234567B"
+                                   class="w-full px-3 py-2 bg-white text-slate-800 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        </div>
+                    </div>
+                </form>
+
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="flex justify-end gap-2 px-6 py-4 border-t bg-slate-50">
+                <button type="button" onclick="closeModal('employeeModal')"
+                        class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-100 cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="saveEmployeeBtn" onclick="submitAllEmployeeForms()"
+                        class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
+                    Save Employee
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Update Employee -->
+    <div id="updateEmployeeModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-user-pen text-amber-500"></i> Update Employee
+                </h3>
+                <button type="button" onclick="closeModal('updateEmployeeModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="updateEmployeeForm" onsubmit="submitUpdateEmployee(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employee Name</label>
+                    <select id="updateEmpSelect" onchange="populateUpdateFields()" required
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                        <option value="">-- Select Employee --</option>
                     </select>
                 </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employee ID</label>
+                    <input type="text" id="updateEmpId" readonly placeholder="Auto-filled on selection"
+                           class="w-full px-3 py-2 bg-slate-100 text-slate-600 font-mono border border-slate-200 rounded-lg text-sm cursor-not-allowed focus:outline-none">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employment Status</label>
+                        <select id="updateEmpStatus" required
+                                class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                            <option value="Active">Active</option>
+                            <option value="On Leave">On Leave</option>
+                            <option value="Suspended">Suspended</option>
+                            <option value="Terminated">Terminated</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Date</label>
+                        <input type="date" id="updateEmpDate" required
+                               class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                    </div>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeModal('employeeModal')"
+                    <button type="button" onclick="closeModal('updateEmployeeModal')"
                             class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 cursor-pointer">
                         Cancel
                     </button>
                     <button type="submit"
-                            class="px-4 py-2 bg-emerald-600 text-white rounded-lg text-sm font-medium hover:bg-emerald-500 cursor-pointer">
-                        Save Employee
+                            class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
+                        Update Employee
                     </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- JavaScript for Modals, Toast Notifications, Filtering, and API Integration -->
+    <!-- Modal 3: Mark Employee Daily Attendance -->
+    <div id="attendanceModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-3xl w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-clipboard-user text-blue-600"></i> Mark Employee Daily Attendance
+                </h3>
+                <button type="button" onclick="closeModal('attendanceModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="attendanceForm" onsubmit="submitAttendance(event)" class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Attendance Date</label>
+                        <input type="date" id="attendanceDate" required
+                               class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Use the dropdown on each row to mark <strong>Present</strong> or <strong>Absent</strong>.
+                    </p>
+                </div>
+
+                <div class="max-h-80 overflow-y-auto border border-slate-200 rounded-lg">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs font-semibold uppercase border-b border-slate-200 sticky top-0">
+                            <tr>
+                                <th class="py-3 px-4">Employee ID</th>
+                                <th class="py-3 px-4">Employee Name</th>
+                                <th class="py-3 px-4">Employee Status</th>
+                                <th class="py-3 px-4">Attendance (Present / Absent)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceChecklistBody" class="divide-y divide-slate-200 bg-white">
+                            <!-- Rows rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeModal('attendanceModal')"
+                            class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
+                        Submit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Process Payment -->
+    <div id="paymentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center border-b pb-3">
+                <h3 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                    <i class="fa-solid fa-money-bill-wave text-purple-600"></i> Process Payment
+                </h3>
+                <button type="button" onclick="closeModal('paymentModal')" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form id="paymentForm" onsubmit="submitPayment(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employee Name or Employee ID</label>
+                    <input type="text" id="payEmpLookup" list="payEmployeeOptions" oninput="syncPaymentMethodFromLookup()" required
+                           placeholder="Type employee name or ID..."
+                           class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                    <datalist id="payEmployeeOptions"></datalist>
+                    <p id="payEmpMatchHint" class="text-xs text-slate-400 mt-1">Select or type a registered employee name or ID.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Method</label>
+                    <input type="text" id="payMethodDisplay" readonly disabled placeholder="Lifted from Payment Information"
+                           class="w-full px-3 py-2 bg-slate-100 text-slate-700 font-medium border border-slate-200 rounded-lg text-sm cursor-not-allowed focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Payment Status</label>
+                    <select id="payStatusSelect" required
+                            class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="Not Yet Paid">Not Yet Paid</option>
+                        <option value="Paid">Paid</option>
+                    </select>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeModal('paymentModal')"
+                            class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
+                        Save Payment Status
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
-        // CSRF token helper for Django
+        const HR_API_BASE = '/human_resource/api';
+
         function getCookie(name) {
             let cookieValue = null;
             if (document.cookie && document.cookie !== '') {
@@ -206,6 +650,21 @@
             return cookieValue;
         }
 
+        function toggleSidebar(forceOpen) {
+            const sidebar = document.getElementById('hrSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+            const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : isClosed;
+
+            if (shouldOpen) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
         function openModal(id) {
             document.getElementById(id).classList.remove('hidden');
         }
@@ -214,11 +673,59 @@
             document.getElementById(id).classList.add('hidden');
         }
 
+        function toggleMobileMoneyFields() {
+            const method = document.getElementById('empPaymentMethod').value;
+            const isMpesa = method === 'Mobile Money (M-Pesa)';
+
+            const mpesaInput = document.getElementById('empMpesaNumber');
+            const mpesaLabel = document.getElementById('mpesaLabel');
+
+            mpesaInput.disabled = !isMpesa;
+            mpesaInput.required = isMpesa;
+
+            if (isMpesa) {
+                mpesaInput.classList.remove('bg-slate-100', 'text-slate-400', 'border-slate-200', 'cursor-not-allowed');
+                mpesaInput.classList.add('bg-white', 'text-slate-800', 'border-slate-300');
+                mpesaInput.placeholder = 'e.g. 0712345678';
+                mpesaLabel.classList.remove('text-slate-400');
+                mpesaLabel.classList.add('text-slate-600');
+            } else {
+                mpesaInput.value = '';
+                mpesaInput.classList.add('bg-slate-100', 'text-slate-400', 'border-slate-200', 'cursor-not-allowed');
+                mpesaInput.classList.remove('bg-white', 'text-slate-800', 'border-slate-300');
+                mpesaInput.placeholder = 'Select Mobile Money (M-Pesa)';
+                mpesaLabel.classList.add('text-slate-400');
+                mpesaLabel.classList.remove('text-slate-600');
+            }
+        }
+
+        function openAddEmployeeModal() {
+            document.getElementById('personalInfoForm').reset();
+            document.getElementById('jobAssignmentForm').reset();
+            document.getElementById('paymentInfoForm').reset();
+            toggleMobileMoneyFields();
+            openModal('employeeModal');
+        }
+
         let toastTimeout;
-        function showToast(title, message) {
+        function showToast(title, message, isError = false) {
             const toast = document.getElementById('toastNotification');
+            const card = document.getElementById('toastCard');
+            const icon = document.getElementById('toastIcon');
+            const msgEl = document.getElementById('toastMessage');
+
             document.getElementById('toastTitle').innerText = title;
-            document.getElementById('toastMessage').innerText = message;
+            msgEl.innerText = message;
+
+            if (isError) {
+                card.className = 'bg-rose-600 text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3 border border-rose-500';
+                icon.className = 'fa-solid fa-circle-exclamation text-xl shrink-0';
+                msgEl.className = 'text-xs text-rose-100 break-words';
+            } else {
+                card.className = 'bg-emerald-600 text-white px-5 py-3.5 rounded-xl shadow-lg flex items-center gap-3 border border-emerald-500';
+                icon.className = 'fa-solid fa-circle-check text-xl shrink-0';
+                msgEl.className = 'text-xs text-emerald-100 break-words';
+            }
 
             toast.classList.remove('translate-y-20', 'opacity-0');
             toast.classList.add('translate-y-0', 'opacity-100');
@@ -227,16 +734,47 @@
             toastTimeout = setTimeout(() => {
                 toast.classList.remove('translate-y-0', 'opacity-100');
                 toast.classList.add('translate-y-20', 'opacity-0');
-            }, 3500);
+            }, 4000);
         }
 
-        // Holds staff records loaded from backend (or added locally before API is wired)
         let employees = [];
+        let attendanceRecords = {};
+
+        function normalizeEmployee(raw) {
+            const job = raw.job_assignment || {};
+            const pay = raw.payment_information || {};
+            const empId = raw.employee_id || '';
+
+            return {
+                employee_id: empId,
+                full_name: raw.full_name || '',
+                id_number: raw.id_number || '',
+                phone_number: raw.phone_number || '',
+                gender: raw.gender || '',
+                date_of_birth: raw.date_of_birth || '',
+                emergency_number: raw.emergency_number || '',
+                department: job.department || raw.department || '',
+                job_title: job.job_title || raw.job_title || '',
+                employment_type: job.employment_type || raw.employment_type || '',
+                date_hired: job.date_hired || raw.date_hired || '',
+                status: job.employment_status || raw.employment_status || raw.status || 'Active',
+                payment_basis: pay.payment_basis || raw.payment_basis || '',
+                payment_method: pay.payment_method || raw.payment_method || '',
+                mpesa_number: pay.mpesa_number ?? raw.mpesa_number ?? null,
+                kra_pin: pay.kra_pin || raw.kra_pin || '',
+                payment_status: pay.payment_status || raw.payment_status || 'Not Yet Paid'
+            };
+        }
 
         function updateSummaryCards() {
             const totalStaff = employees.length;
-            const presentToday = employees.filter(e => e.status === 'Active').length;
-            const onLeave = employees.filter(e => e.status === 'On Leave').length;
+            const recordedKeys = Object.keys(attendanceRecords);
+
+            const presentToday = recordedKeys.length > 0
+                ? employees.filter((e, idx) => attendanceRecords[String(e.employee_id || idx)] === 'Present').length
+                : employees.filter(e => e.status === 'Active').length;
+
+            const onLeave = employees.filter(e => e.status !== 'Active').length;
 
             document.getElementById('totalStaffCount').innerText = totalStaff.toLocaleString();
             document.getElementById('presentTodayCount').innerText = presentToday.toLocaleString();
@@ -252,111 +790,406 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function resetTableQueries() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('departmentFilter').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('genderFilter').value = '';
+            document.getElementById('paymentMethodFilter').value = '';
+            renderEmployees();
+        }
+
         function renderEmployees() {
             updateSummaryCards();
 
             const query = document.getElementById('searchInput').value.trim().toLowerCase();
             const deptFilter = document.getElementById('departmentFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+            const genderFilter = document.getElementById('genderFilter').value;
+            const paymentMethodFilter = document.getElementById('paymentMethodFilter').value;
             const tbody = document.getElementById('employeeTableBody');
+            const countLabel = document.getElementById('tableResultCount');
 
             const filtered = employees.filter(emp => {
-                const name = String(emp.name || emp.full_name || '').toLowerCase();
-                const role = String(emp.role || emp.job_role || '').toLowerCase();
+                const empId = String(emp.employee_id || '').toLowerCase();
+                const idNum = String(emp.id_number || '').toLowerCase();
+                const name = String(emp.full_name || '').toLowerCase();
+                const role = String(emp.job_title || '').toLowerCase();
                 const dept = String(emp.department || '');
+                const status = String(emp.status || 'Active');
+                const gender = String(emp.gender || '');
+                const payMethod = String(emp.payment_method || '');
 
-                const matchesQuery = !query || name.includes(query) || role.includes(query) || dept.toLowerCase().includes(query);
+                const matchesQuery = !query || empId.includes(query) || idNum.includes(query) || name.includes(query) || role.includes(query) || dept.toLowerCase().includes(query);
                 const matchesDept = !deptFilter || dept === deptFilter;
-                return matchesQuery && matchesDept;
+                const matchesStatus = !statusFilter || status === statusFilter;
+                const matchesGender = !genderFilter || gender === genderFilter;
+                const matchesPayMethod = !paymentMethodFilter || payMethod === paymentMethodFilter;
+
+                return matchesQuery && matchesDept && matchesStatus && matchesGender && matchesPayMethod;
             });
 
+            if (countLabel) {
+                countLabel.innerText = `Showing ${filtered.length} of ${employees.length} employees`;
+            }
+
             if (filtered.length === 0) {
+                const hasActiveFilters = Boolean(query || deptFilter || statusFilter || genderFilter || paymentMethodFilter);
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="5" class="py-8 px-6 text-center text-slate-400 text-sm">
-                            No employees to display. Click <strong>+ Add Employee</strong> to add a record.
+                        <td colspan="9" class="py-8 px-6 text-center text-slate-400 text-sm">
+                            ${hasActiveFilters
+                                ? 'No employees match the selected query filters.'
+                                : 'No employees to display. Click <strong>Add Employee</strong> in the left sidebar to add a record.'}
                         </td>
                     </tr>`;
                 return;
             }
 
             tbody.innerHTML = filtered.map(emp => {
-                const name = emp.name || emp.full_name || '';
-                const role = emp.role || emp.job_role || '';
+                const empId = emp.employee_id || '-';
+                const name = emp.full_name || '';
+                const idNum = emp.id_number || '-';
+                const gender = emp.gender || '-';
+                const jobTitle = emp.job_title || '';
                 const dept = emp.department || '';
-                const rate = Number(emp.pay_rate ?? emp.payRate ?? 0);
+                const basis = emp.payment_basis || '-';
+                const payMethod = emp.payment_method || '-';
                 const status = emp.status || 'Active';
 
                 const statusBadge = status === 'Active'
                     ? '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 inline-block">Active</span>'
-                    : '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 inline-block">On Leave</span>';
+                    : '<span class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 inline-block">' + escapeHtml(status) + '</span>';
 
                 return `
                     <tr class="hover:bg-slate-50 transition">
+                        <td class="py-4 px-6 font-mono text-xs font-semibold text-slate-700">${escapeHtml(empId)}</td>
                         <td class="py-4 px-6 font-medium text-slate-800">${escapeHtml(name)}</td>
-                        <td class="py-4 px-6 text-slate-700">${escapeHtml(role)}</td>
+                        <td class="py-4 px-6 font-mono text-xs text-slate-600">${escapeHtml(idNum)}</td>
+                        <td class="py-4 px-6 text-slate-700">${escapeHtml(gender)}</td>
+                        <td class="py-4 px-6 text-slate-700">${escapeHtml(jobTitle)}</td>
                         <td class="py-4 px-6 text-slate-700">${escapeHtml(dept)}</td>
-                        <td class="py-4 px-6 text-slate-800 font-medium">${rate.toFixed(2)} KES</td>
+                        <td class="py-4 px-6 text-slate-700">${escapeHtml(basis)}</td>
+                        <td class="py-4 px-6 text-slate-700">${escapeHtml(payMethod)}</td>
                         <td class="py-4 px-6">${statusBadge}</td>
                     </tr>`;
             }).join('');
         }
 
-        // Load employees from Django REST API when ready
-        async function loadEmployees() {
+        function formatApiError(errBody, fallbackStatus) {
+            if (!errBody || typeof errBody !== 'object') {
+                return `Request failed (HTTP ${fallbackStatus}).`;
+            }
+            const messages = [];
+            for (const [field, val] of Object.entries(errBody)) {
+                const detail = Array.isArray(val) ? val.join(', ') : String(val);
+                messages.push(`${field}: ${detail}`);
+            }
+            return messages.length > 0 ? messages.join(' | ') : `Request failed (HTTP ${fallbackStatus}).`;
+        }
+
+        async function postJson(url, data) {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCookie('csrftoken')
+                },
+                body: JSON.stringify(data)
+            });
+
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                throw new Error(formatApiError(body, response.status));
+            }
+            return body;
+        }
+
+        async function submitAllEmployeeForms() {
+            const personalForm = document.getElementById('personalInfoForm');
+            const jobForm = document.getElementById('jobAssignmentForm');
+            const paymentForm = document.getElementById('paymentInfoForm');
+            const saveBtn = document.getElementById('saveEmployeeBtn');
+
+            if (!personalForm.reportValidity() || !jobForm.reportValidity() || !paymentForm.reportValidity()) {
+                return;
+            }
+
+            const paymentMethod = document.getElementById('empPaymentMethod').value;
+            const isMpesa = paymentMethod === 'Mobile Money (M-Pesa)';
+
+            const personalPayload = {
+                full_name: document.getElementById('empFullName').value.trim(),
+                id_number: document.getElementById('empIdNumber').value.trim(),
+                phone_number: document.getElementById('empPhone').value.trim(),
+                gender: document.getElementById('empGender').value,
+                date_of_birth: document.getElementById('empDob').value,
+                emergency_number: document.getElementById('empEmergencyNumber').value.trim()
+            };
+
+            const jobPayload = {
+                department: document.getElementById('empDepartment').value,
+                job_title: document.getElementById('empJobTitle').value,
+                employment_type: document.getElementById('empEmploymentType').value,
+                date_hired: document.getElementById('empDateHired').value,
+                employment_status: document.getElementById('empStatus').value
+            };
+
+            const paymentPayload = {
+                payment_basis: document.getElementById('empPaymentBasis').value,
+                payment_method: paymentMethod,
+                mpesa_number: isMpesa ? document.getElementById('empMpesaNumber').value.trim() : null,
+                kra_pin: document.getElementById('empKraPin').value.trim().toUpperCase(),
+                payment_status: 'Not Yet Paid'
+            };
+
+            saveBtn.disabled = true;
+            saveBtn.innerText = 'Saving...';
+
             try {
-                const response = await fetch('/hr/api/employees/');
-                if (response.ok) {
-                    const data = await response.json();
-                    employees = Array.isArray(data) ? data : (data.results || data.employees || []);
-                    renderEmployees();
-                } else {
-                    renderEmployees();
+                // Step 1: Create PersonalInformation (model generates alphanumeric employee_id)
+                const createdPersonal = await postJson(`${HR_API_BASE}/personal-information/`, personalPayload);
+                const generatedEmployeeId = createdPersonal.employee_id;
+
+                if (!generatedEmployeeId) {
+                    throw new Error('Server did not return generated employee_id.');
                 }
+
+                // Step 2: Create JobAssignment linked to PersonalInformation via employee FK
+                await postJson(`${HR_API_BASE}/job-assignment/`, {
+                    employee: generatedEmployeeId,
+                    ...jobPayload
+                });
+
+                // Step 3: Create PaymentInformation linked to PersonalInformation via employee FK
+                await postJson(`${HR_API_BASE}/payment-information/`, {
+                    employee: generatedEmployeeId,
+                    ...paymentPayload
+                });
+
+                await loadEmployees();
+                closeModal('employeeModal');
+                showToast('Employee Saved!', `${personalPayload.full_name} (${generatedEmployeeId}) saved across all 3 tables.`);
             } catch (error) {
-                console.warn('HR API not connected yet; rendering empty state.', error);
-                renderEmployees();
+                console.error('Failed to save employee:', error);
+                showToast('Save Failed', error.message || 'Could not save employee data.', true);
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerText = 'Save Employee';
             }
         }
 
-        // Save new employee to Django REST API (falls back to local list if endpoint isn't created yet)
-        async function submitEmployee(event) {
+        function openUpdateModal() {
+            const select = document.getElementById('updateEmpSelect');
+            select.innerHTML = '<option value="">-- Select Employee --</option>' + employees.map((emp, idx) => {
+                const key = String(emp.employee_id || idx);
+                return `<option value="${escapeHtml(key)}">${escapeHtml(emp.full_name || 'Employee')} (${escapeHtml(key)})</option>`;
+            }).join('');
+
+            document.getElementById('updateEmpId').value = '';
+            document.getElementById('updateEmpStatus').value = 'Active';
+            document.getElementById('updateEmpDate').value = new Date().toISOString().split('T')[0];
+
+            openModal('updateEmployeeModal');
+        }
+
+        function populateUpdateFields() {
+            const val = document.getElementById('updateEmpSelect').value;
+            const emp = employees.find((e, idx) => String(e.employee_id || idx) === val);
+            if (!emp) {
+                document.getElementById('updateEmpId').value = '';
+                return;
+            }
+            document.getElementById('updateEmpId').value = emp.employee_id || '';
+            document.getElementById('updateEmpStatus').value = emp.status || 'Active';
+        }
+
+        async function submitUpdateEmployee(event) {
             event.preventDefault();
+            const val = document.getElementById('updateEmpSelect').value;
+            const emp = employees.find((e, idx) => String(e.employee_id || idx) === val);
+            if (!emp) return;
 
-            const payload = {
-                name: document.getElementById('empName').value.trim(),
-                role: document.getElementById('empRole').value.trim(),
-                department: document.getElementById('empDepartment').value,
-                pay_rate: Number(document.getElementById('empPayRate').value || 0),
-                status: document.getElementById('empStatus').value
-            };
+            const newStatus = document.getElementById('updateEmpStatus').value;
+            const statusDate = document.getElementById('updateEmpDate').value;
 
+            emp.status = newStatus;
+            emp.status_date = statusDate;
+            renderEmployees();
+
+            closeModal('updateEmployeeModal');
+            showToast('Employee Updated!', `${emp.full_name} (${emp.employee_id}) marked as ${newStatus} (${statusDate}).`);
+        }
+
+        function styleAttendanceSelect(selectEl) {
+            if (selectEl.value === 'Present') {
+                selectEl.classList.remove('border-rose-300', 'bg-rose-50', 'text-rose-700');
+                selectEl.classList.add('border-emerald-300', 'bg-emerald-50', 'text-emerald-700');
+            } else {
+                selectEl.classList.remove('border-emerald-300', 'bg-emerald-50', 'text-emerald-700');
+                selectEl.classList.add('border-rose-300', 'bg-rose-50', 'text-rose-700');
+            }
+        }
+
+        function openAttendanceModal() {
+            const dateInput = document.getElementById('attendanceDate');
+            if (!dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
+            }
+
+            const tbody = document.getElementById('attendanceChecklistBody');
+            const listToRender = employees.length > 0
+                ? employees
+                : [{ employee_id: '—', full_name: 'No employees added yet (Sample Row)', status: 'Active' }];
+
+            tbody.innerHTML = listToRender.map((emp, idx) => {
+                const key = String(emp.employee_id || idx);
+                const empDisplayId = emp.employee_id || '-';
+                const empName = emp.full_name || 'Employee';
+                const empStatus = emp.status || 'Active';
+
+                const savedAttendance = attendanceRecords[key] || (empStatus === 'Active' ? 'Present' : 'Absent');
+                const isPresent = savedAttendance === 'Present';
+
+                const statusBadge = empStatus === 'Active'
+                    ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Active</span>'
+                    : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">' + escapeHtml(empStatus) + '</span>';
+
+                const selectStyle = isPresent
+                    ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                    : 'border-rose-300 bg-rose-50 text-rose-700';
+
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-mono text-xs text-slate-600">${escapeHtml(empDisplayId)}</td>
+                        <td class="py-3 px-4 font-medium text-slate-800">${escapeHtml(empName)}</td>
+                        <td class="py-3 px-4">${statusBadge}</td>
+                        <td class="py-3 px-4">
+                            <select onchange="styleAttendanceSelect(this)"
+                                    class="att-select w-36 px-3 py-1.5 border rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer ${selectStyle}"
+                                    data-emp-id="${escapeHtml(key)}">
+                                <option value="Present" ${isPresent ? 'selected' : ''}>Present</option>
+                                <option value="Absent" ${!isPresent ? 'selected' : ''}>Absent</option>
+                            </select>
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            openModal('attendanceModal');
+        }
+
+        async function submitAttendance(event) {
+            event.preventDefault();
+            const attendanceDate = document.getElementById('attendanceDate').value;
+            const selects = document.querySelectorAll('.att-select');
+
+            const newRecords = {};
+            let presentCount = 0;
+
+            selects.forEach(sel => {
+                const empKey = sel.getAttribute('data-emp-id');
+                const value = sel.value;
+                newRecords[empKey] = value;
+                if (value === 'Present') presentCount++;
+            });
+
+            attendanceRecords = newRecords;
+            updateSummaryCards();
+            closeModal('attendanceModal');
+            showToast('Attendance Submitted!', `${presentCount} present, ${selects.length - presentCount} absent on ${attendanceDate}.`);
+        }
+
+        function findEmployeeByNameOrId(rawQuery) {
+            const q = String(rawQuery || '').trim().toLowerCase();
+            if (!q) return null;
+
+            return employees.find(emp => {
+                const name = String(emp.full_name || '').trim();
+                const empId = String(emp.employee_id || '').trim();
+                const idNum = String(emp.id_number || '').trim();
+                const combined = `${name} (${empId})`.toLowerCase();
+                return combined === q || name.toLowerCase() === q || empId.toLowerCase() === q || idNum.toLowerCase() === q;
+            }) || null;
+        }
+
+        function openPaymentModal() {
+            const datalist = document.getElementById('payEmployeeOptions');
+            datalist.innerHTML = employees.map(emp => {
+                const name = emp.full_name || 'Employee';
+                const empId = emp.employee_id || '';
+                const label = empId ? `${name} (${empId})` : name;
+                return `<option value="${escapeHtml(label)}"></option>`;
+            }).join('');
+
+            document.getElementById('payEmpLookup').value = '';
+            document.getElementById('payMethodDisplay').value = '';
+            document.getElementById('payStatusSelect').value = 'Not Yet Paid';
+            document.getElementById('payEmpMatchHint').innerText = 'Select or type a registered employee name or ID.';
+            document.getElementById('payEmpMatchHint').className = 'text-xs text-slate-400 mt-1';
+
+            openModal('paymentModal');
+        }
+
+        function syncPaymentMethodFromLookup() {
+            const inputVal = document.getElementById('payEmpLookup').value;
+            const emp = findEmployeeByNameOrId(inputVal);
+            const methodField = document.getElementById('payMethodDisplay');
+            const statusSelect = document.getElementById('payStatusSelect');
+            const hint = document.getElementById('payEmpMatchHint');
+
+            if (emp) {
+                methodField.value = emp.payment_method || 'Not Specified';
+                statusSelect.value = emp.payment_status || 'Not Yet Paid';
+                hint.innerText = `Matched: ${emp.full_name} • Emp ID: ${emp.employee_id || '-'}`;
+                hint.className = 'text-xs text-emerald-600 font-medium mt-1';
+            } else {
+                methodField.value = '';
+                hint.innerText = 'Select or type a registered employee name or ID.';
+                hint.className = 'text-xs text-slate-400 mt-1';
+            }
+        }
+
+        function submitPayment(event) {
+            event.preventDefault();
+            const lookupVal = document.getElementById('payEmpLookup').value.trim();
+            const emp = findEmployeeByNameOrId(lookupVal);
+            const paymentMethod = document.getElementById('payMethodDisplay').value || 'Not Specified';
+            const paymentStatus = document.getElementById('payStatusSelect').value;
+
+            if (emp) {
+                emp.payment_status = paymentStatus;
+            }
+
+            const displayTarget = emp ? emp.full_name : lookupVal;
+            closeModal('paymentModal');
+            showToast('Payment Status Saved!', `${displayTarget} (${paymentMethod}) marked as ${paymentStatus}.`);
+        }
+
+        async function loadEmployees() {
             try {
-                const response = await fetch('/hr/api/employees/', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCookie('csrftoken')
-                    },
-                    body: JSON.stringify(payload)
-                });
-
+                const response = await fetch(`${HR_API_BASE}/personal-information/`);
                 if (response.ok) {
-                    await loadEmployees();
+                    const data = await response.json();
+                    const rawList = Array.isArray(data) ? data : (data.results || data.employees || []);
+                    employees = rawList.map(normalizeEmployee);
+                    renderEmployees();
                 } else {
-                    employees.push({ id: Date.now(), ...payload });
                     renderEmployees();
                 }
             } catch (error) {
-                employees.push({ id: Date.now(), ...payload });
+                console.warn('Could not load employees from API:', error);
                 renderEmployees();
             }
-
-            document.getElementById('employeeForm').reset();
-            closeModal('employeeModal');
-            showToast('Employee Saved!', `${payload.name} was added to HR.`);
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            const dateEl = document.getElementById('currentDateLabel');
+            if (dateEl) {
+                dateEl.innerText = new Date().toLocaleDateString('en-KE', {
+                    weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
+                });
+            }
+            toggleMobileMoneyFields();
             loadEmployees();
         });
     </script>

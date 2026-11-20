@@ -24,7 +24,7 @@ def inventory_view(request):
 
 class UngaBalesInventoryAPIView(generics.ListCreateAPIView):
     queryset = UngaBale.objects.all()
-    serializer_class = UngaInventorySerializer
+    serializer_class = UngaInventorySerializer 
 
 
 class CompanyMachineryInventoryAPIView(generics.ListCreateAPIView):
