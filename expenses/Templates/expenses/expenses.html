@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Daily Expenses</title>
+  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
     :root {
@@ -75,10 +76,12 @@
       font-weight: 500;
       cursor: pointer;
       transition: all 0.2s ease;
+      text-decoration: none;
     }
 
     .nav-btn:hover {
       background-color: #d8e3ef;
+      color: var(--text-dark);
     }
 
     .nav-btn.active {
@@ -316,8 +319,14 @@
       background-color: #ffffff;
     }
 
-    .submit-btn {
+    .form-actions {
+      display: flex;
+      gap: 12px;
       margin-top: 6px;
+    }
+
+    .submit-btn {
+      flex: 1;
       padding: 12px 18px;
       border: none;
       border-radius: 8px;
@@ -331,6 +340,58 @@
 
     .submit-btn:hover {
       background-color: var(--primary-slate-dark);
+    }
+
+    .cancel-btn {
+      padding: 12px 18px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      background-color: #e2e8f0;
+      color: #1e293b;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .cancel-btn:hover {
+      background-color: #cbd5e1;
+    }
+
+    /* Popup Toast */
+    .status-toast {
+      position: fixed;
+      top: 20px;
+      right: 24px;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #ffffff;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      max-width: 420px;
+    }
+
+    .status-toast.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .status-toast.success {
+      background-color: #15803d;
+    }
+
+    .status-toast.error {
+      background-color: #b91c1c;
     }
 
     /* Responsive Adjustments */
@@ -356,6 +417,11 @@
   </style>
 </head>
 <body>
+  <div id="statusToast" class="status-toast" role="alert" aria-live="polite">
+    <i id="statusToastIcon" class="fa-solid fa-circle-check"></i>
+    <span id="statusToastMessage"></span>
+  </div>
+
   <div class="app-layout">
     <!-- Left Column: Title + Sidebar -->
     <aside class="left-panel">
@@ -364,47 +430,45 @@
       </header>
 
       <!-- 5 Sidebar Navigation / Action Buttons -->
-      <nav id="sidebarNav" class="flex-1 px-3 py-5 space-y-2 overflow-y-auto">
-        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Operations</p>
+      <nav id="sidebarNav" class="sidebar flex-1 px-3 py-5 space-y-2 overflow-y-auto">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Operations</p>
 
-        <!-- 1. Home -->
-        <button type="button" data-view="home"
-                href="{% url 'Home:index' %}"
-                onclick="switchView('home'); toggleSidebar(false);"
-                class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+        <!-- 1. Home (navigates to Django Home:index) -->
+        <a href="{% url 'Home:index' %}"
+           class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition duration-150">
           <i class="fa-solid fa-house w-4 text-center text-rose-400"></i>
           <span>Home</span>
-        </button>
+        </a>
 
         <!-- 2. Fuel -->
         <button type="button" data-view="fuel"
-                onclick="switchView('fuel'); toggleSidebar(false);"
-                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
-          <i class="fa-solid fa-gas-pump w-4 text-center text-emerald-400"></i>
+                onclick="switchView('fuel');"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-gas-pump w-4 text-center text-emerald-500"></i>
           <span>Fuel</span>
         </button>
 
         <!-- 3. Token -->
         <button type="button" data-view="token"
-                onclick="switchView('token'); toggleSidebar(false);"
-                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
-          <i class="fa-solid fa-bolt w-4 text-center text-amber-400"></i>
+                onclick="switchView('token');"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-bolt w-4 text-center text-amber-500"></i>
           <span>Token</span>
         </button>
 
         <!-- 4. Gule/Seltap -->
         <button type="button" data-view="gule"
-                onclick="switchView('gule'); toggleSidebar(false);"
-                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
-          <i class="fa-solid fa-wifi w-4 text-center text-blue-400"></i>
+                onclick="switchView('gule');"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-wifi w-4 text-center text-blue-500"></i>
           <span>Gule/Seltap</span>
         </button>
 
         <!-- 5. Meals -->
         <button type="button" data-view="meals"
-                onclick="switchView('meals'); toggleSidebar(false);"
-                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
-          <i class="fa-solid fa-utensils w-4 text-center text-purple-400"></i>
+                onclick="switchView('meals');"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-utensils w-4 text-center text-purple-500"></i>
           <span>Meals</span>
         </button>
       </nav>
@@ -481,8 +545,8 @@
             </div>
             <div class="card-body">
               <div class="primary-stat">
-                <span class="big-value" id="mealAmount">KES 0</span>
-                <span class="sub-label">Amount Spent</span>
+                <span class="big-value" id="mealPlatesCount">0 Plates</span>
+                <span class="sub-label">Number of Plates</span>
               </div>
             </div>
           </div>
@@ -499,8 +563,7 @@
               <thead>
                 <tr>
                   <th>Category</th>
-                  <th>Details</th>
-                  <th>Amount</th>
+                  <th>Quantity / Volume</th>
                 </tr>
               </thead>
               <tbody id="expensesTableBody"></tbody>
@@ -512,9 +575,18 @@
         <section id="view-fuel" class="content-card view-section">
           <h2>Record Fuel Expense</h2>
           <form id="form-fuel" class="expense-form">
+            {% csrf_token %}
             <div class="form-group">
               <label for="fuelDateInput">Date</label>
               <input type="date" id="fuelDateInput" required />
+            </div>
+            <div class="form-group">
+              <label for="fuelDriverInput">Driver's Name</label>
+              <input type="text" id="fuelDriverInput" placeholder="e.g. John Kamau" required />
+            </div>
+            <div class="form-group">
+              <label for="fuelStationInput">Fueling Station Name</label>
+              <input type="text" id="fuelStationInput" placeholder="e.g. Rubis Baricho" required />
             </div>
             <div class="form-group">
               <label for="fuelCostInput">Amount Spent (KES)</label>
@@ -524,7 +596,10 @@
               <label for="fuelLitersInput">Volume (Liters)</label>
               <input type="number" id="fuelLitersInput" min="0.1" step="0.1" placeholder="e.g. 35.2" required />
             </div>
-            <button type="submit" class="submit-btn">Save Fuel Expense</button>
+            <div class="form-actions">
+              <button type="submit" class="submit-btn">Save Fuel Expense</button>
+              <button type="button" class="cancel-btn" onclick="cancelForm('form-fuel')">Cancel</button>
+            </div>
           </form>
         </section>
 
@@ -532,9 +607,14 @@
         <section id="view-token" class="content-card view-section">
           <h2>Record Token Expense</h2>
           <form id="form-token" class="expense-form">
+            {% csrf_token %}
             <div class="form-group">
               <label for="tokenDateInput">Date</label>
               <input type="date" id="tokenDateInput" required />
+            </div>
+            <div class="form-group">
+              <label for="tokenEmployeeInput">Employee Name</label>
+              <input type="text" id="tokenEmployeeInput" placeholder="e.g. Grace Wanjiku" required />
             </div>
             <div class="form-group">
               <label for="tokenCostInput">Amount Spent (KES)</label>
@@ -544,14 +624,18 @@
               <label for="tokenUnitsInput">Number of Units</label>
               <input type="number" id="tokenUnitsInput" min="0.1" step="0.1" placeholder="e.g. 150" required />
             </div>
-            <button type="submit" class="submit-btn">Save Token Expense</button>
+            <div class="form-actions">
+              <button type="submit" class="submit-btn">Save Token Expense</button>
+              <button type="button" class="cancel-btn" onclick="cancelForm('form-token')">Cancel</button>
+            </div>
           </form>
         </section>
 
         <!-- Gule/Seltap Form -->
         <section id="view-gule" class="content-card view-section">
-          <h2>Record Gule/Seltap Expense</h2>
+          <h2>Record Gule/Seltap Usage</h2>
           <form id="form-gule" class="expense-form">
+            {% csrf_token %}
             <div class="form-group">
               <label for="guleDateInput">Date</label>
               <input type="date" id="guleDateInput" required />
@@ -567,11 +651,10 @@
               <label for="guleQtyInput">Quantity Used</label>
               <input type="number" id="guleQtyInput" min="1" step="1" placeholder="e.g. 2" required />
             </div>
-            <div class="form-group">
-              <label for="guleCostInput">Amount Spent (KES)</label>
-              <input type="number" id="guleCostInput" min="0" step="any" placeholder="e.g. 800" required />
+            <div class="form-actions">
+              <button type="submit" class="submit-btn">Save Gule/Seltap</button>
+              <button type="button" class="cancel-btn" onclick="cancelForm('form-gule')">Cancel</button>
             </div>
-            <button type="submit" class="submit-btn">Save Gule/Seltap Expense</button>
           </form>
         </section>
 
@@ -579,19 +662,19 @@
         <section id="view-meals" class="content-card view-section">
           <h2>Record Meal Expense</h2>
           <form id="form-meals" class="expense-form">
+            {% csrf_token %}
             <div class="form-group">
               <label for="mealDateInput">Date</label>
               <input type="date" id="mealDateInput" required />
             </div>
             <div class="form-group">
-              <label for="mealDetailInput">Meal Details</label>
-              <input type="text" id="mealDetailInput" placeholder="e.g. Combo Meal" required />
+              <label for="mealPlatesInput">Number of Plates</label>
+              <input type="number" id="mealPlatesInput" min="1" step="1" placeholder="e.g. 2" required />
             </div>
-            <div class="form-group">
-              <label for="mealCostInput">Amount Spent (KES)</label>
-              <input type="number" id="mealCostInput" min="1" step="any" placeholder="e.g. 2500" required />
+            <div class="form-actions">
+              <button type="submit" class="submit-btn">Save Meal Expense</button>
+              <button type="button" class="cancel-btn" onclick="cancelForm('form-meals')">Cancel</button>
             </div>
-            <button type="submit" class="submit-btn">Save Meal Expense</button>
           </form>
         </section>
       </main>
@@ -600,6 +683,14 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", () => {
+      const API_URLS = {
+        byDate: "{% url 'expenses:expenses-by-date-api' %}",
+        fuel: "{% url 'expenses:fuel-create-api' %}",
+        token: "{% url 'expenses:token-create-api' %}",
+        gule: "{% url 'expenses:gule-create-api' %}",
+        meals: "{% url 'expenses:meals-create-api' %}"
+      };
+
       const getTodayISO = () => {
         const now = new Date();
         const offset = now.getTimezoneOffset();
@@ -607,21 +698,42 @@
         return local.toISOString().split("T")[0];
       };
 
-      const today = getTodayISO();
-
-      let expenses = JSON.parse(localStorage.getItem("dailyExpensesData")) || [
-        { date: today, category: "Fuel", details: "35.2 Liters", amount: 6550, liters: 35.2 },
-        { date: today, category: "Meals", details: "Combo Meal", amount: 2500 },
-        { date: today, category: "Gule/Seltap", details: "2 Butters", amount: 800, itemType: "Butters", qty: 2 },
-        { date: today, category: "Gule/Seltap", details: "3 Seltaps", amount: 1200, itemType: "Seltaps", qty: 3 },
-        { date: today, category: "Token", details: "150 Units", amount: 2000, units: 150 }
-      ];
-
-      const saveExpenses = () => {
-        localStorage.setItem("dailyExpensesData", JSON.stringify(expenses));
+      const getCookie = (name) => {
+        const cookieValue = document.cookie
+          .split(";")
+          .map((c) => c.trim())
+          .find((c) => c.startsWith(`${name}=`));
+        return cookieValue ? decodeURIComponent(cookieValue.split("=")[1]) : "";
       };
 
-      const formatKES = (value) => `KES ${Number(value).toLocaleString("en-KE")}`;
+      const today = getTodayISO();
+      let toastTimeout = null;
+
+      const showPopup = (message, type = "success") => {
+        const toast = document.getElementById("statusToast");
+        const icon = document.getElementById("statusToastIcon");
+        const text = document.getElementById("statusToastMessage");
+        if (!toast || !icon || !text) return;
+
+        text.textContent = message;
+        toast.classList.remove("success", "error", "show");
+        toast.classList.add(type);
+        icon.className = type === "success" ? "fa-solid fa-circle-check" : "fa-solid fa-circle-xmark";
+
+        requestAnimationFrame(() => {
+          toast.classList.add("show");
+        });
+
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove("show");
+        }, 3500);
+      };
+
+      const formatKES = (value) =>
+        value === undefined || value === null ? "—" : `KES ${Number(value).toLocaleString("en-KE")}`;
+
+      const formatNumber = (value) => Number(Number(value || 0).toFixed(1));
 
       const dateQueryInput = document.getElementById("dateQuery");
       const navButtons = document.querySelectorAll(".nav-btn");
@@ -634,7 +746,7 @@
       const tokenUnitsEl = document.getElementById("tokenUnits");
       const butterCountEl = document.getElementById("butterCount");
       const seltapCountEl = document.getElementById("seltapCount");
-      const mealAmountEl = document.getElementById("mealAmount");
+      const mealPlatesCountEl = document.getElementById("mealPlatesCount");
 
       dateQueryInput.value = today;
 
@@ -654,70 +766,145 @@
         });
       };
 
-      window.toggleSidebar = (forceState) => {
-        const sidebar = document.getElementById("sidebarNav");
-        if (!sidebar) return;
-        if (typeof forceState === "boolean") {
-          sidebar.classList.toggle("open", !forceState ? false : true);
-        } else {
-          sidebar.classList.toggle("open");
+      window.cancelForm = (formId) => {
+        const form = document.getElementById(formId);
+        if (form) {
+          form.reset();
         }
+        syncFormDates(dateQueryInput.value || today);
+        window.switchView("home");
       };
 
-      const renderDashboard = (selectedDate) => {
-        const activeDate = selectedDate || today;
-        const filtered = expenses.filter((item) => item.date === activeDate);
+      const renderTableRows = (data, activeDate) => {
+        const rows = [];
 
-        let fuelTotal = 0;
-        let fuelLiters = 0;
-        let tokenTotal = 0;
-        let tokenUnits = 0;
-        let butters = 0;
-        let seltaps = 0;
-        let mealTotal = 0;
-
-        filtered.forEach((item) => {
-          if (item.category === "Fuel") {
-            fuelTotal += Number(item.amount || 0);
-            fuelLiters += Number(item.liters || 0);
-          } else if (item.category === "Token") {
-            tokenTotal += Number(item.amount || 0);
-            tokenUnits += Number(item.units || 0);
-          } else if (item.category === "Gule/Seltap") {
-            if (item.itemType === "Butters") butters += Number(item.qty || 0);
-            if (item.itemType === "Seltaps") seltaps += Number(item.qty || 0);
-          } else if (item.category === "Meals") {
-            mealTotal += Number(item.amount || 0);
-          }
+        (data.fuel || []).forEach((item) => {
+          rows.push({
+            category: "Fuel",
+            quantityDisplay: `${formatNumber(item.quantity)} Liters`
+          });
         });
 
-        fuelAmountEl.textContent = formatKES(fuelTotal);
-        fuelLitersEl.textContent = `${Number(fuelLiters.toFixed(1))} Liters`;
-        tokenAmountEl.textContent = formatKES(tokenTotal);
-        tokenUnitsEl.textContent = `${Number(tokenUnits.toFixed(1))} Units`;
-        butterCountEl.textContent = butters;
-        seltapCountEl.textContent = seltaps;
-        mealAmountEl.textContent = formatKES(mealTotal);
+        (data.token || []).forEach((item) => {
+          rows.push({
+            category: "Token",
+            quantityDisplay: `${formatNumber(item.quantity)} Units`
+          });
+        });
+
+        (data.gule_seltap || []).forEach((item) => {
+          const qty = Number(item.quantity || 0);
+          rows.push({
+            category: "Gule/Seltap",
+            quantityDisplay: `${qty} ${item.item || ""}`.trim()
+          });
+        });
+
+        (data.meals || []).forEach((item) => {
+          const plates = Number(item.quantity || 0);
+          const unit = plates === 1 ? "Plate" : "Plates";
+          rows.push({
+            category: "Meals",
+            quantityDisplay: `${plates} ${unit}`
+          });
+        });
 
         tableBody.innerHTML = "";
-        if (filtered.length === 0) {
+        if (rows.length === 0) {
           tableBody.innerHTML = `
             <tr class="empty-row">
-              <td colspan="3">No expenses recorded for ${activeDate}.</td>
+              <td colspan="2">No expenses recorded for ${activeDate}.</td>
             </tr>
           `;
           return;
         }
 
-        filtered.forEach((item) => {
+        rows.forEach((rowData) => {
           const row = document.createElement("tr");
           row.innerHTML = `
-            <td>${item.category}</td>
-            <td>${item.details}</td>
-            <td>${formatKES(item.amount)}</td>
+            <td>${rowData.category}</td>
+            <td><strong>${rowData.quantityDisplay}</strong></td>
           `;
           tableBody.appendChild(row);
         });
+      };
+
+      const renderDashboard = async (selectedDate) => {
+        const activeDate = selectedDate || today;
+
+        try {
+          const response = await fetch(`${API_URLS.byDate}?date=${encodeURIComponent(activeDate)}`);
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || "Failed to load expenses.");
+          }
+
+          const fuelItems = data.fuel || [];
+          const tokenItems = data.token || [];
+          const guleItems = data.gule_seltap || [];
+          const mealItems = data.meals || [];
+
+          const fuelTotal = fuelItems.reduce((sum, item) => sum + Number(item.cost || 0), 0);
+          const fuelLiters = fuelItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
+          const tokenTotal = tokenItems.reduce((sum, item) => sum + Number(item.cost || 0), 0);
+          const tokenUnits = tokenItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
+          const butters = guleItems
+            .filter((item) => item.item === "Butters")
+            .reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
+          const seltaps = guleItems
+            .filter((item) => item.item === "Seltaps")
+            .reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
+          const mealPlates = mealItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
+          fuelAmountEl.textContent = formatKES(fuelTotal);
+          fuelLitersEl.textContent = `${formatNumber(fuelLiters)} Liters`;
+          tokenAmountEl.textContent = formatKES(tokenTotal);
+          tokenUnitsEl.textContent = `${formatNumber(tokenUnits)} Units`;
+          butterCountEl.textContent = butters;
+          seltapCountEl.textContent = seltaps;
+          mealPlatesCountEl.textContent = `${mealPlates} ${mealPlates === 1 ? "Plate" : "Plates"}`;
+
+          renderTableRows(data, activeDate);
+        } catch (error) {
+          console.error("Dashboard load error:", error);
+          tableBody.innerHTML = `
+            <tr class="empty-row">
+              <td colspan="2">Could not load expenses for ${activeDate}.</td>
+            </tr>
+          `;
+        }
+      };
+
+      const postExpense = async (url, payload, formEl) => {
+        const formCsrf = formEl?.querySelector('input[name="csrfmiddlewaretoken"]')?.value || "";
+        const csrftoken = getCookie("csrftoken") || formCsrf;
+
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": csrftoken
+          },
+          body: JSON.stringify(payload)
+        });
+
+        let data = {};
+        try {
+          data = await response.json();
+        } catch (_) {
+          data = {};
+        }
+
+        if (!response.ok) {
+          const message = typeof data === "string" ? data : JSON.stringify(data);
+          throw new Error(message || "Record was not saved.");
+        }
+        return data;
       };
 
       dateQueryInput.addEventListener("change", (e) => {
@@ -727,56 +914,82 @@
         renderDashboard(chosenDate);
       });
 
-      const handleRecordAdded = (recordDate) => {
-        saveExpenses();
+      const handleRecordAdded = async (recordDate, label) => {
         dateQueryInput.value = recordDate;
-        renderDashboard(recordDate);
+        await renderDashboard(recordDate);
         window.switchView("home");
+        showPopup(`${label} saved successfully!`, "success");
       };
 
-      document.getElementById("form-fuel").addEventListener("submit", (e) => {
+      const handleRecordError = (label, error) => {
+        console.error(`${label} save error:`, error);
+        showPopup(`${label} was not saved: ${error.message}`, "error");
+      };
+
+      document.getElementById("form-fuel").addEventListener("submit", async (e) => {
         e.preventDefault();
         const date = document.getElementById("fuelDateInput").value || today;
+        const driver_name = document.getElementById("fuelDriverInput").value.trim();
+        const station_name = document.getElementById("fuelStationInput").value.trim();
         const amount = parseFloat(document.getElementById("fuelCostInput").value);
         const liters = parseFloat(document.getElementById("fuelLitersInput").value);
-        expenses.push({ date, category: "Fuel", details: `${liters} Liters`, amount, liters });
-        e.target.reset();
-        syncFormDates(date);
-        handleRecordAdded(date);
+
+        try {
+          await postExpense(API_URLS.fuel, { date, driver_name, station_name, amount, liters }, e.target);
+          e.target.reset();
+          syncFormDates(date);
+          await handleRecordAdded(date, "Fuel expense");
+        } catch (error) {
+          handleRecordError("Fuel expense", error);
+        }
       });
 
-      document.getElementById("form-token").addEventListener("submit", (e) => {
+      document.getElementById("form-token").addEventListener("submit", async (e) => {
         e.preventDefault();
         const date = document.getElementById("tokenDateInput").value || today;
+        const employee_name = document.getElementById("tokenEmployeeInput").value.trim();
         const amount = parseFloat(document.getElementById("tokenCostInput").value);
         const units = parseFloat(document.getElementById("tokenUnitsInput").value);
-        expenses.push({ date, category: "Token", details: `${units} Units`, amount, units });
-        e.target.reset();
-        syncFormDates(date);
-        handleRecordAdded(date);
+
+        try {
+          await postExpense(API_URLS.token, { date, employee_name, amount, units }, e.target);
+          e.target.reset();
+          syncFormDates(date);
+          await handleRecordAdded(date, "Token expense");
+        } catch (error) {
+          handleRecordError("Token expense", error);
+        }
       });
 
-      document.getElementById("form-gule").addEventListener("submit", (e) => {
+      document.getElementById("form-gule").addEventListener("submit", async (e) => {
         e.preventDefault();
         const date = document.getElementById("guleDateInput").value || today;
-        const itemType = document.getElementById("guleTypeInput").value;
-        const qty = parseInt(document.getElementById("guleQtyInput").value, 10);
-        const amount = parseFloat(document.getElementById("guleCostInput").value);
-        expenses.push({ date, category: "Gule/Seltap", details: `${qty} ${itemType}`, amount, itemType, qty });
-        e.target.reset();
-        syncFormDates(date);
-        handleRecordAdded(date);
+        const item_type = document.getElementById("guleTypeInput").value;
+        const quantity = parseInt(document.getElementById("guleQtyInput").value, 10);
+
+        try {
+          await postExpense(API_URLS.gule, { date, item_type, quantity }, e.target);
+          e.target.reset();
+          syncFormDates(date);
+          await handleRecordAdded(date, "Gule/Seltap usage");
+        } catch (error) {
+          handleRecordError("Gule/Seltap usage", error);
+        }
       });
 
-      document.getElementById("form-meals").addEventListener("submit", (e) => {
+      document.getElementById("form-meals").addEventListener("submit", async (e) => {
         e.preventDefault();
         const date = document.getElementById("mealDateInput").value || today;
-        const details = document.getElementById("mealDetailInput").value.trim();
-        const amount = parseFloat(document.getElementById("mealCostInput").value);
-        expenses.push({ date, category: "Meals", details, amount });
-        e.target.reset();
-        syncFormDates(date);
-        handleRecordAdded(date);
+        const plates = parseInt(document.getElementById("mealPlatesInput").value, 10);
+
+        try {
+          await postExpense(API_URLS.meals, { date, plates }, e.target);
+          e.target.reset();
+          syncFormDates(date);
+          await handleRecordAdded(date, "Meal expense");
+        } catch (error) {
+          handleRecordError("Meal expense", error);
+        }
       });
 
       renderDashboard(today);
