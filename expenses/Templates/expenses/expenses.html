@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Expenses</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
+  <style>
+    :root {
+      --bg-page: #dbe3ec;
+      --bg-panel: #f4f7fa;
+      --bg-topbar: #5b7898;
+      --bg-card: #eef3f8;
+      --primary-slate: #4f6d8e;
+      --primary-slate-dark: #3d5774;
+      --text-dark: #182026;
+      --text-muted: #52606d;
+      --border-light: #cbd5e1;
+      --shadow-soft: 0 4px 12px rgba(24, 32, 38, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-dark);
+      min-height: 100vh;
+    }
+
+    .app-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Left Column: Title + Sidebar */
+    .left-panel {
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .brand-header h1 {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #111827;
+      padding-left: 6px;
+    }
+
+    .sidebar {
+      background-color: var(--bg-panel);
+      border-radius: 14px;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: var(--shadow-soft);
+      flex: 1;
+    }
+
+    .nav-btn {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1.5px solid #8fa3b8;
+      background-color: #e6edf5;
+      color: var(--text-dark);
+      font-size: 0.98rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background-color: #d8e3ef;
+    }
+
+    .nav-btn.active {
+      background-color: var(--primary-slate);
+      color: #ffffff;
+      border-color: var(--primary-slate);
+    }
+
+    /* Right Column: Top Bar + Main Area */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      padding-right: 20px;
+      padding-bottom: 20px;
+      gap: 20px;
+    }
+
+    .top-bar {
+      background-color: var(--bg-topbar);
+      border-bottom-left-radius: 16px;
+      border-bottom-right-radius: 16px;
+      padding: 14px 20px 20px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .date-query-row {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .date-query-row label {
+      color: #111827;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .date-query-row input[type="date"] {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid #94a3b8;
+      background-color: #ffffff;
+      color: var(--text-dark);
+      font-size: 0.92rem;
+      cursor: pointer;
+    }
+
+    /* 4 Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .summary-card {
+      background-color: var(--bg-card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 112px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--text-dark);
+    }
+
+    .card-icon {
+      font-size: 1.2rem;
+      color: var(--primary-slate);
+    }
+
+    .card-body {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-top: 10px;
+      gap: 8px;
+    }
+
+    .primary-stat {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .big-value {
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #111827;
+      line-height: 1.15;
+    }
+
+    .secondary-stat {
+      display: flex;
+      flex-direction: column;
+      text-align: right;
+    }
+
+    .small-value {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-dark);
+    }
+
+    .sub-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    /* Gule/Seltap Card Split */
+    .split-items {
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .item-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .item-badge {
+      font-size: 1.35rem;
+    }
+
+    .medium-value {
+      font-size: 0.92rem;
+      color: var(--text-dark);
+    }
+
+    /* Main Area */
+    .main-area {
+      flex: 1;
+    }
+
+    .content-card {
+      background-color: var(--bg-panel);
+      border-radius: 16px;
+      padding: 24px;
+      min-height: 420px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .content-card h2 {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      color: #111827;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Table */
+    .table-wrapper {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border-light);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background-color: #ffffff;
+    }
+
+    thead {
+      background-color: #e6ecf2;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 14px 18px;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.95rem;
+    }
+
+    th {
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .empty-row td {
+      text-align: center;
+      color: var(--text-muted);
+      padding: 28px;
+    }
+
+    /* Forms */
+    .expense-form {
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 0.95rem;
+      background-color: #ffffff;
+    }
+
+    .submit-btn {
+      margin-top: 6px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--primary-slate);
+      color: #ffffff;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    .submit-btn:hover {
+      background-color: var(--primary-slate-dark);
+    }
+
+    /* Responsive Adjustments */
+    @media (max-width: 1100px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .app-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .right-panel {
+        padding: 0 16px 20px;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- Left Column: Title + Sidebar -->
+    <aside class="left-panel">
+      <header class="brand-header">
+        <h1>Daily Expenses</h1>
+      </header>
+
+      <!-- 5 Sidebar Navigation / Action Buttons -->
+      <nav id="sidebarNav" class="flex-1 px-3 py-5 space-y-2 overflow-y-auto">
+        <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Operations</p>
+
+        <!-- 1. Home -->
+        <button type="button" data-view="home"
+                href="{% url 'Home:index' %}"
+                onclick="switchView('home'); toggleSidebar(false);"
+                class="nav-btn active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-house w-4 text-center text-rose-400"></i>
+          <span>Home</span>
+        </button>
+
+        <!-- 2. Fuel -->
+        <button type="button" data-view="fuel"
+                onclick="switchView('fuel'); toggleSidebar(false);"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-gas-pump w-4 text-center text-emerald-400"></i>
+          <span>Fuel</span>
+        </button>
+
+        <!-- 3. Token -->
+        <button type="button" data-view="token"
+                onclick="switchView('token'); toggleSidebar(false);"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-bolt w-4 text-center text-amber-400"></i>
+          <span>Token</span>
+        </button>
+
+        <!-- 4. Gule/Seltap -->
+        <button type="button" data-view="gule"
+                onclick="switchView('gule'); toggleSidebar(false);"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-wifi w-4 text-center text-blue-400"></i>
+          <span>Gule/Seltap</span>
+        </button>
+
+        <!-- 5. Meals -->
+        <button type="button" data-view="meals"
+                onclick="switchView('meals'); toggleSidebar(false);"
+                class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150 cursor-pointer text-left">
+          <i class="fa-solid fa-utensils w-4 text-center text-purple-400"></i>
+          <span>Meals</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Right Column: Top Bar (Date Query + 4 Cards) + Main Area -->
+    <div class="right-panel">
+      <header class="top-bar">
+        <div class="date-query-row">
+          <label for="dateQuery">Date:</label>
+          <input type="date" id="dateQuery" />
+        </div>
+
+        <div class="cards-grid">
+          <!-- Fuel Card -->
+          <div class="summary-card">
+            <div class="card-header">
+              <span>Fuel Card</span>
+              <span class="card-icon" aria-hidden="true">&#9981;</span>
+            </div>
+            <div class="card-body">
+              <div class="primary-stat">
+                <span class="big-value" id="fuelAmount">KES 0</span>
+                <span class="sub-label">Amount Spent</span>
+              </div>
+              <div class="secondary-stat">
+                <span class="small-value" id="fuelLiters">0 Liters</span>
+                <span class="sub-label">Volume</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Token Card -->
+          <div class="summary-card">
+            <div class="card-header">
+              <span>Token Card</span>
+              <span class="card-icon" aria-hidden="true">&#128268;</span>
+            </div>
+            <div class="card-body">
+              <div class="primary-stat">
+                <span class="big-value" id="tokenAmount">KES 0</span>
+                <span class="sub-label">Amount Spent</span>
+              </div>
+              <div class="secondary-stat">
+                <span class="small-value" id="tokenUnits">0 Units</span>
+                <span class="sub-label">Energy</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gule/Seltap Card -->
+          <div class="summary-card">
+            <div class="card-header">
+              <span>Gule/Seltap Card</span>
+              <span class="card-icon" aria-hidden="true">&#128167;</span>
+            </div>
+            <div class="card-body split-items">
+              <div class="item-stat">
+                <span class="item-badge">&#129366;</span>
+                <span class="medium-value"><strong id="butterCount">0</strong> Butters</span>
+              </div>
+              <div class="item-stat">
+                <span class="item-badge">&#128167;</span>
+                <span class="medium-value"><strong id="seltapCount">0</strong> Seltaps</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meal Card -->
+          <div class="summary-card">
+            <div class="card-header">
+              <span>Meal Card</span>
+              <span class="card-icon" aria-hidden="true">&#127860;</span>
+            </div>
+            <div class="card-body">
+              <div class="primary-stat">
+                <span class="big-value" id="mealAmount">KES 0</span>
+                <span class="sub-label">Amount Spent</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Area: Table (Default/Home) or Category Forms -->
+      <main class="main-area">
+        <!-- Home View: Daily Expenses Table -->
+        <section id="view-home" class="content-card view-section active">
+          <h2>Daily Expenses Table</h2>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr>
+                  <th>Category</th>
+                  <th>Details</th>
+                  <th>Amount</th>
+                </tr>
+              </thead>
+              <tbody id="expensesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Fuel Form -->
+        <section id="view-fuel" class="content-card view-section">
+          <h2>Record Fuel Expense</h2>
+          <form id="form-fuel" class="expense-form">
+            <div class="form-group">
+              <label for="fuelDateInput">Date</label>
+              <input type="date" id="fuelDateInput" required />
+            </div>
+            <div class="form-group">
+              <label for="fuelCostInput">Amount Spent (KES)</label>
+              <input type="number" id="fuelCostInput" min="1" step="any" placeholder="e.g. 6550" required />
+            </div>
+            <div class="form-group">
+              <label for="fuelLitersInput">Volume (Liters)</label>
+              <input type="number" id="fuelLitersInput" min="0.1" step="0.1" placeholder="e.g. 35.2" required />
+            </div>
+            <button type="submit" class="submit-btn">Save Fuel Expense</button>
+          </form>
+        </section>
+
+        <!-- Token Form -->
+        <section id="view-token" class="content-card view-section">
+          <h2>Record Token Expense</h2>
+          <form id="form-token" class="expense-form">
+            <div class="form-group">
+              <label for="tokenDateInput">Date</label>
+              <input type="date" id="tokenDateInput" required />
+            </div>
+            <div class="form-group">
+              <label for="tokenCostInput">Amount Spent (KES)</label>
+              <input type="number" id="tokenCostInput" min="1" step="any" placeholder="e.g. 2000" required />
+            </div>
+            <div class="form-group">
+              <label for="tokenUnitsInput">Number of Units</label>
+              <input type="number" id="tokenUnitsInput" min="0.1" step="0.1" placeholder="e.g. 150" required />
+            </div>
+            <button type="submit" class="submit-btn">Save Token Expense</button>
+          </form>
+        </section>
+
+        <!-- Gule/Seltap Form -->
+        <section id="view-gule" class="content-card view-section">
+          <h2>Record Gule/Seltap Expense</h2>
+          <form id="form-gule" class="expense-form">
+            <div class="form-group">
+              <label for="guleDateInput">Date</label>
+              <input type="date" id="guleDateInput" required />
+            </div>
+            <div class="form-group">
+              <label for="guleTypeInput">Item Type</label>
+              <select id="guleTypeInput" required>
+                <option value="Butters">Butters</option>
+                <option value="Seltaps">Seltaps</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="guleQtyInput">Quantity Used</label>
+              <input type="number" id="guleQtyInput" min="1" step="1" placeholder="e.g. 2" required />
+            </div>
+            <div class="form-group">
+              <label for="guleCostInput">Amount Spent (KES)</label>
+              <input type="number" id="guleCostInput" min="0" step="any" placeholder="e.g. 800" required />
+            </div>
+            <button type="submit" class="submit-btn">Save Gule/Seltap Expense</button>
+          </form>
+        </section>
+
+        <!-- Meals Form -->
+        <section id="view-meals" class="content-card view-section">
+          <h2>Record Meal Expense</h2>
+          <form id="form-meals" class="expense-form">
+            <div class="form-group">
+              <label for="mealDateInput">Date</label>
+              <input type="date" id="mealDateInput" required />
+            </div>
+            <div class="form-group">
+              <label for="mealDetailInput">Meal Details</label>
+              <input type="text" id="mealDetailInput" placeholder="e.g. Combo Meal" required />
+            </div>
+            <div class="form-group">
+              <label for="mealCostInput">Amount Spent (KES)</label>
+              <input type="number" id="mealCostInput" min="1" step="any" placeholder="e.g. 2500" required />
+            </div>
+            <button type="submit" class="submit-btn">Save Meal Expense</button>
+          </form>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const getTodayISO = () => {
+        const now = new Date();
+        const offset = now.getTimezoneOffset();
+        const local = new Date(now.getTime() - offset * 60 * 1000);
+        return local.toISOString().split("T")[0];
+      };
+
+      const today = getTodayISO();
+
+      let expenses = JSON.parse(localStorage.getItem("dailyExpensesData")) || [
+        { date: today, category: "Fuel", details: "35.2 Liters", amount: 6550, liters: 35.2 },
+        { date: today, category: "Meals", details: "Combo Meal", amount: 2500 },
+        { date: today, category: "Gule/Seltap", details: "2 Butters", amount: 800, itemType: "Butters", qty: 2 },
+        { date: today, category: "Gule/Seltap", details: "3 Seltaps", amount: 1200, itemType: "Seltaps", qty: 3 },
+        { date: today, category: "Token", details: "150 Units", amount: 2000, units: 150 }
+      ];
+
+      const saveExpenses = () => {
+        localStorage.setItem("dailyExpensesData", JSON.stringify(expenses));
+      };
+
+      const formatKES = (value) => `KES ${Number(value).toLocaleString("en-KE")}`;
+
+      const dateQueryInput = document.getElementById("dateQuery");
+      const navButtons = document.querySelectorAll(".nav-btn");
+      const viewSections = document.querySelectorAll(".view-section");
+      const tableBody = document.getElementById("expensesTableBody");
+
+      const fuelAmountEl = document.getElementById("fuelAmount");
+      const fuelLitersEl = document.getElementById("fuelLiters");
+      const tokenAmountEl = document.getElementById("tokenAmount");
+      const tokenUnitsEl = document.getElementById("tokenUnits");
+      const butterCountEl = document.getElementById("butterCount");
+      const seltapCountEl = document.getElementById("seltapCount");
+      const mealAmountEl = document.getElementById("mealAmount");
+
+      dateQueryInput.value = today;
+
+      const syncFormDates = (selectedDate) => {
+        ["fuelDateInput", "tokenDateInput", "guleDateInput", "mealDateInput"].forEach((id) => {
+          document.getElementById(id).value = selectedDate;
+        });
+      };
+      syncFormDates(today);
+
+      window.switchView = (viewName) => {
+        navButtons.forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.view === viewName);
+        });
+        viewSections.forEach((sec) => {
+          sec.classList.toggle("active", sec.id === `view-${viewName}`);
+        });
+      };
+
+      window.toggleSidebar = (forceState) => {
+        const sidebar = document.getElementById("sidebarNav");
+        if (!sidebar) return;
+        if (typeof forceState === "boolean") {
+          sidebar.classList.toggle("open", !forceState ? false : true);
+        } else {
+          sidebar.classList.toggle("open");
+        }
+      };
+
+      const renderDashboard = (selectedDate) => {
+        const activeDate = selectedDate || today;
+        const filtered = expenses.filter((item) => item.date === activeDate);
+
+        let fuelTotal = 0;
+        let fuelLiters = 0;
+        let tokenTotal = 0;
+        let tokenUnits = 0;
+        let butters = 0;
+        let seltaps = 0;
+        let mealTotal = 0;
+
+        filtered.forEach((item) => {
+          if (item.category === "Fuel") {
+            fuelTotal += Number(item.amount || 0);
+            fuelLiters += Number(item.liters || 0);
+          } else if (item.category === "Token") {
+            tokenTotal += Number(item.amount || 0);
+            tokenUnits += Number(item.units || 0);
+          } else if (item.category === "Gule/Seltap") {
+            if (item.itemType === "Butters") butters += Number(item.qty || 0);
+            if (item.itemType === "Seltaps") seltaps += Number(item.qty || 0);
+          } else if (item.category === "Meals") {
+            mealTotal += Number(item.amount || 0);
+          }
+        });
+
+        fuelAmountEl.textContent = formatKES(fuelTotal);
+        fuelLitersEl.textContent = `${Number(fuelLiters.toFixed(1))} Liters`;
+        tokenAmountEl.textContent = formatKES(tokenTotal);
+        tokenUnitsEl.textContent = `${Number(tokenUnits.toFixed(1))} Units`;
+        butterCountEl.textContent = butters;
+        seltapCountEl.textContent = seltaps;
+        mealAmountEl.textContent = formatKES(mealTotal);
+
+        tableBody.innerHTML = "";
+        if (filtered.length === 0) {
+          tableBody.innerHTML = `
+            <tr class="empty-row">
+              <td colspan="3">No expenses recorded for ${activeDate}.</td>
+            </tr>
+          `;
+          return;
+        }
+
+        filtered.forEach((item) => {
+          const row = document.createElement("tr");
+          row.innerHTML = `
+            <td>${item.category}</td>
+            <td>${item.details}</td>
+            <td>${formatKES(item.amount)}</td>
+          `;
+          tableBody.appendChild(row);
+        });
+      };
+
+      dateQueryInput.addEventListener("change", (e) => {
+        const chosenDate = e.target.value || today;
+        dateQueryInput.value = chosenDate;
+        syncFormDates(chosenDate);
+        renderDashboard(chosenDate);
+      });
+
+      const handleRecordAdded = (recordDate) => {
+        saveExpenses();
+        dateQueryInput.value = recordDate;
+        renderDashboard(recordDate);
+        window.switchView("home");
+      };
+
+      document.getElementById("form-fuel").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = document.getElementById("fuelDateInput").value || today;
+        const amount = parseFloat(document.getElementById("fuelCostInput").value);
+        const liters = parseFloat(document.getElementById("fuelLitersInput").value);
+        expenses.push({ date, category: "Fuel", details: `${liters} Liters`, amount, liters });
+        e.target.reset();
+        syncFormDates(date);
+        handleRecordAdded(date);
+      });
+
+      document.getElementById("form-token").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = document.getElementById("tokenDateInput").value || today;
+        const amount = parseFloat(document.getElementById("tokenCostInput").value);
+        const units = parseFloat(document.getElementById("tokenUnitsInput").value);
+        expenses.push({ date, category: "Token", details: `${units} Units`, amount, units });
+        e.target.reset();
+        syncFormDates(date);
+        handleRecordAdded(date);
+      });
+
+      document.getElementById("form-gule").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = document.getElementById("guleDateInput").value || today;
+        const itemType = document.getElementById("guleTypeInput").value;
+        const qty = parseInt(document.getElementById("guleQtyInput").value, 10);
+        const amount = parseFloat(document.getElementById("guleCostInput").value);
+        expenses.push({ date, category: "Gule/Seltap", details: `${qty} ${itemType}`, amount, itemType, qty });
+        e.target.reset();
+        syncFormDates(date);
+        handleRecordAdded(date);
+      });
+
+      document.getElementById("form-meals").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const date = document.getElementById("mealDateInput").value || today;
+        const details = document.getElementById("mealDetailInput").value.trim();
+        const amount = parseFloat(document.getElementById("mealCostInput").value);
+        expenses.push({ date, category: "Meals", details, amount });
+        e.target.reset();
+        syncFormDates(date);
+        handleRecordAdded(date);
+      });
+
+      renderDashboard(today);
+    });
+  </script>
+</body>
+</html>
