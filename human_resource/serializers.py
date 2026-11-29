@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import JobAssignment, PaymentInformation, PersonalInformation
+from .models import Attendance, JobAssignment, PaymentInformation, PersonalInformation
 
 
 class JobAssignmentSerializer(serializers.ModelSerializer):
@@ -12,6 +12,15 @@ class PaymentInformationSerializer(serializers.ModelSerializer):
     class Meta:
         model = PaymentInformation
         fields = "__all__"
+
+
+class AttendanceSerializer(serializers.ModelSerializer):
+    employee_id = serializers.CharField(source="employee.employee_id", read_only=True)
+    full_name = serializers.CharField(source="employee.full_name", read_only=True)
+
+    class Meta:
+        model = Attendance
+        fields = ["id", "employee", "employee_id", "full_name", "date", "status", "updated_at"]
 
 
 class PersonalInformationSerializer(serializers.ModelSerializer):

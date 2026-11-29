@@ -113,6 +113,9 @@ class PaymentInformation(models.Model):
         choices=PAYMENT_STATUS_CHOICES,
         default="Not Yet Paid",
     )
+    last_reset_date = models.DateField(blank=True, null=True)
+    pay_period_key = models.CharField(max_length=50, blank=True, null=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
         db_table = "payment_information"
@@ -120,3 +123,31 @@ class PaymentInformation(models.Model):
 
     def __str__(self):
         return f"{self.employee_id} - {self.employee.full_name} ({self.payment_method})"
+
+
+class Attendance(models.Model):
+    ATTENDANCE_STATUS_CHOICES = [
+        ("Present", "Present"),
+        ("Absent", "Absent"),
+    ]
+
+    employee = models.ForeignKey(
+        PersonalInformation,
+        on_delete=models.CASCADE,
+        related_name="attendances",
+    )
+    date = models.DateField()
+    status = models.CharField(
+        max_length=20,
+        choices=ATTENDANCE_STATUS_CHOICES,
+        default="Present",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = "attendance"
+        ordering = ["-date", "employee"]
+        unique_together = ("employee", "date")
+
+    def __str__(self):
+        return f"{self.employee_id} - {self.date} ({self.status})"

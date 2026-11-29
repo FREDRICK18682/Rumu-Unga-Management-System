@@ -105,7 +105,22 @@
                             Human Resource
                         </h1>
                     </div>
-                    <span class="text-xs sm:text-sm text-slate-500 hidden sm:inline" id="currentDateLabel"></span>
+
+                    <!-- Right Side: Date Query Input + Today's Date -->
+                    <div class="flex items-center gap-2.5">
+                        <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5">
+                            <label for="cardDateQuery" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 whitespace-nowrap">
+                                Card Date
+                            </label>
+                            <input type="date" id="cardDateQuery" onchange="handleCardDateChange()"
+                                   class="text-xs sm:text-sm text-slate-700 bg-transparent focus:outline-none cursor-pointer">
+                            <button type="button" onclick="clearCardDateQuery()" title="Reset to today"
+                                    class="text-xs text-slate-400 hover:text-slate-700 px-1 cursor-pointer">
+                                <i class="fa-solid fa-rotate-left"></i>
+                            </button>
+                        </div>
+                        <span class="text-xs sm:text-sm text-slate-500 hidden md:inline whitespace-nowrap" id="currentDateLabel"></span>
+                    </div>
                 </div>
             </header>
 
@@ -481,7 +496,7 @@
 
             <form id="updateEmployeeForm" onsubmit="submitUpdateEmployee(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employee Name</label>
+                    <label for="updateEmpSelect" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Select Employee</label>
                     <select id="updateEmpSelect" onchange="populateUpdateFields()" required
                             class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                         <option value="">-- Select Employee --</option>
@@ -489,14 +504,14 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employee ID</label>
-                    <input type="text" id="updateEmpId" readonly placeholder="Auto-filled on selection"
-                           class="w-full px-3 py-2 bg-slate-100 text-slate-600 font-mono border border-slate-200 rounded-lg text-sm cursor-not-allowed focus:outline-none">
+                    <label for="updateEmpId" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employee ID</label>
+                    <input type="text" id="updateEmpId" readonly
+                           class="w-full px-3 py-2 bg-slate-100 text-slate-600 border border-slate-200 rounded-lg text-sm focus:outline-none">
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Employment Status</label>
+                        <label for="updateEmpStatus" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Status</label>
                         <select id="updateEmpStatus" required
                                 class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                             <option value="Active">Active</option>
@@ -505,9 +520,8 @@
                             <option value="Terminated">Terminated</option>
                         </select>
                     </div>
-
                     <div>
-                        <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Date</label>
+                        <label for="updateEmpDate" class="block text-xs font-semibold uppercase text-slate-600 mb-1">Effective Date</label>
                         <input type="date" id="updateEmpDate" required
                                class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
                     </div>
@@ -518,7 +532,7 @@
                             class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit"
+                    <button type="submit" id="updateEmployeeBtn"
                             class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
                         Update Employee
                     </button>
@@ -543,7 +557,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                         <label class="block text-xs font-semibold uppercase text-slate-600 mb-1">Attendance Date</label>
-                        <input type="date" id="attendanceDate" required
+                        <input type="date" id="attendanceDate" onchange="loadAttendanceRowsForDate()" required
                                class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
                     </div>
                     <p class="text-xs text-slate-500">
@@ -572,7 +586,7 @@
                             class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit"
+                    <button type="submit" id="saveAttendanceBtn"
                             class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
                         Submit
                     </button>
@@ -618,12 +632,35 @@
                     </select>
                 </div>
 
+                <!-- Reset Actions: Monthly Workers, Daily Workers, and All -->
+                <div class="pt-2 border-t border-slate-200 space-y-2">
+                    <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        Reset Payment Status to Not Yet Paid
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button type="button" id="resetMonthlyBtn" onclick="resetPaymentByBasis('Monthly', this)"
+                                class="w-full px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-calendar-days"></i>
+                            <span>Reset Monthly Workers</span>
+                        </button>
+                        <button type="button" id="resetDailyBtn" onclick="resetPaymentByBasis('Daily', this)"
+                                class="w-full px-3 py-2 bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-clock"></i>
+                            <span>Reset Daily Workers</span>
+                        </button>
+                    </div>
+                    <button type="button" onclick="resetPaymentCycle(null, true)"
+                            class="w-full px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition cursor-pointer">
+                        Reset All Workers to Not Yet Paid
+                    </button>
+                </div>
+
                 <div class="flex justify-end gap-2 pt-2">
                     <button type="button" onclick="closeModal('paymentModal')"
                             class="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg text-sm font-medium hover:bg-slate-200 cursor-pointer">
                         Cancel
                     </button>
-                    <button type="submit"
+                    <button type="submit" id="savePaymentBtn"
                             class="px-4 py-2 bg-purple-600 hover:bg-purple-500 text-white rounded-lg text-sm font-semibold shadow-sm transition cursor-pointer">
                         Save Payment Status
                     </button>
@@ -648,6 +685,12 @@
                 }
             }
             return cookieValue;
+        }
+
+        function getTodayIsoDate() {
+            const now = new Date();
+            const offsetMs = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offsetMs).toISOString().split('T')[0];
         }
 
         function toggleSidebar(forceOpen) {
@@ -738,7 +781,78 @@
         }
 
         let employees = [];
-        let attendanceRecords = {};
+        let attendanceByDate = {};
+
+        function getSelectedCardDate() {
+            const input = document.getElementById('cardDateQuery');
+            return (input && input.value) ? input.value : getTodayIsoDate();
+        }
+
+        function setCardCounts(totalStaff, presentToday, onLeave) {
+            document.getElementById('totalStaffCount').innerText = Number(totalStaff || 0).toLocaleString();
+            document.getElementById('presentTodayCount').innerText = Number(presentToday || 0).toLocaleString();
+            document.getElementById('onLeaveCount').innerText = Number(onLeave || 0).toLocaleString();
+        }
+
+        function computeLocalCardCounts(activeDate) {
+            const eligibleEmployees = employees.filter(emp => {
+                if (!emp.date_hired || !activeDate) return true;
+                return String(emp.date_hired) <= activeDate;
+            });
+
+            const totalStaff = eligibleEmployees.length;
+            const dayRecords = attendanceByDate[activeDate] || {};
+            const hasRecordedDay = Object.keys(dayRecords).length > 0;
+
+            const presentToday = hasRecordedDay
+                ? eligibleEmployees.filter((e, idx) => dayRecords[String(e.employee_id || idx)] === 'Present').length
+                : eligibleEmployees.filter(e => e.status === 'Active').length;
+
+            const onLeave = hasRecordedDay
+                ? Math.max(totalStaff - presentToday, 0)
+                : eligibleEmployees.filter(e => e.status !== 'Active').length;
+
+            return { totalStaff, presentToday, onLeave };
+        }
+
+        async function updateSummaryCards() {
+            const activeDate = getSelectedCardDate();
+            const url = `${HR_API_BASE}/summary/?date=${encodeURIComponent(activeDate)}`;
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    console.warn('Summary API returned status:', response.status);
+                    const fallback = computeLocalCardCounts(activeDate);
+                    setCardCounts(fallback.totalStaff, fallback.presentToday, fallback.onLeave);
+                    return;
+                }
+
+                const data = await response.json();
+                setCardCounts(
+                    data.total_staff ?? 0,
+                    data.present_count ?? 0,
+                    data.on_leave_count ?? 0
+                );
+            } catch (error) {
+                console.warn('Could not load summary cards from API:', error);
+                const fallback = computeLocalCardCounts(activeDate);
+                setCardCounts(fallback.totalStaff, fallback.presentToday, fallback.onLeave);
+            }
+        }
+
+        function handleCardDateChange() {
+            updateSummaryCards();
+        }
+
+        function clearCardDateQuery() {
+            const input = document.getElementById('cardDateQuery');
+            const today = getTodayIsoDate();
+            if (input) {
+                input.value = today;
+            }
+            updateSummaryCards();
+        }
 
         function normalizeEmployee(raw) {
             const job = raw.job_assignment || {};
@@ -766,21 +880,6 @@
             };
         }
 
-        function updateSummaryCards() {
-            const totalStaff = employees.length;
-            const recordedKeys = Object.keys(attendanceRecords);
-
-            const presentToday = recordedKeys.length > 0
-                ? employees.filter((e, idx) => attendanceRecords[String(e.employee_id || idx)] === 'Present').length
-                : employees.filter(e => e.status === 'Active').length;
-
-            const onLeave = employees.filter(e => e.status !== 'Active').length;
-
-            document.getElementById('totalStaffCount').innerText = totalStaff.toLocaleString();
-            document.getElementById('presentTodayCount').innerText = presentToday.toLocaleString();
-            document.getElementById('onLeaveCount').innerText = onLeave.toLocaleString();
-        }
-
         function escapeHtml(text) {
             return String(text ?? '')
                 .replace(/&/g, '&amp;')
@@ -800,8 +899,6 @@
         }
 
         function renderEmployees() {
-            updateSummaryCards();
-
             const query = document.getElementById('searchInput').value.trim().toLowerCase();
             const deptFilter = document.getElementById('departmentFilter').value;
             const statusFilter = document.getElementById('statusFilter').value;
@@ -947,7 +1044,6 @@
             saveBtn.innerText = 'Saving...';
 
             try {
-                // Step 1: Create PersonalInformation (model generates alphanumeric employee_id)
                 const createdPersonal = await postJson(`${HR_API_BASE}/personal-information/`, personalPayload);
                 const generatedEmployeeId = createdPersonal.employee_id;
 
@@ -955,13 +1051,11 @@
                     throw new Error('Server did not return generated employee_id.');
                 }
 
-                // Step 2: Create JobAssignment linked to PersonalInformation via employee FK
                 await postJson(`${HR_API_BASE}/job-assignment/`, {
                     employee: generatedEmployeeId,
                     ...jobPayload
                 });
 
-                // Step 3: Create PaymentInformation linked to PersonalInformation via employee FK
                 await postJson(`${HR_API_BASE}/payment-information/`, {
                     employee: generatedEmployeeId,
                     ...paymentPayload
@@ -988,7 +1082,7 @@
 
             document.getElementById('updateEmpId').value = '';
             document.getElementById('updateEmpStatus').value = 'Active';
-            document.getElementById('updateEmpDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('updateEmpDate').value = getTodayIsoDate();
 
             openModal('updateEmployeeModal');
         }
@@ -1008,17 +1102,46 @@
             event.preventDefault();
             const val = document.getElementById('updateEmpSelect').value;
             const emp = employees.find((e, idx) => String(e.employee_id || idx) === val);
-            if (!emp) return;
+            if (!emp || !emp.employee_id) {
+                showToast('Update Failed', 'Please select a valid employee with an Employee ID.', true);
+                return;
+            }
 
+            const updateBtn = document.getElementById('updateEmployeeBtn');
             const newStatus = document.getElementById('updateEmpStatus').value;
             const statusDate = document.getElementById('updateEmpDate').value;
 
-            emp.status = newStatus;
-            emp.status_date = statusDate;
-            renderEmployees();
+            updateBtn.disabled = true;
+            updateBtn.innerText = 'Updating...';
 
-            closeModal('updateEmployeeModal');
-            showToast('Employee Updated!', `${emp.full_name} (${emp.employee_id}) marked as ${newStatus} (${statusDate}).`);
+            try {
+                const response = await fetch(`${HR_API_BASE}/job-assignment/${encodeURIComponent(emp.employee_id)}/`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        employment_status: newStatus,
+                        status_date: statusDate
+                    })
+                });
+
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(formatApiError(body, response.status));
+                }
+
+                await loadEmployees();
+                closeModal('updateEmployeeModal');
+                showToast('Employee Updated!', `${emp.full_name} (${emp.employee_id}) marked as ${newStatus} (${statusDate}).`);
+            } catch (error) {
+                console.error('Failed to update employee status:', error);
+                showToast('Update Failed', error.message || 'Could not update employee status.', true);
+            } finally {
+                updateBtn.disabled = false;
+                updateBtn.innerText = 'Update Employee';
+            }
         }
 
         function styleAttendanceSelect(selectEl) {
@@ -1031,10 +1154,27 @@
             }
         }
 
-        function openAttendanceModal() {
-            const dateInput = document.getElementById('attendanceDate');
-            if (!dateInput.value) {
-                dateInput.value = new Date().toISOString().split('T')[0];
+        async function loadAttendanceRowsForDate() {
+            const targetDate = document.getElementById('attendanceDate').value || getSelectedCardDate();
+            let dayRecords = attendanceByDate[targetDate] || {};
+
+            try {
+                const response = await fetch(`${HR_API_BASE}/attendance/?date=${encodeURIComponent(targetDate)}`);
+                if (response.ok) {
+                    const rows = await response.json();
+                    if (Array.isArray(rows) && rows.length > 0) {
+                        const fetchedMap = {};
+                        rows.forEach(r => {
+                            if (r.employee_id) {
+                                fetchedMap[String(r.employee_id)] = r.status;
+                            }
+                        });
+                        attendanceByDate[targetDate] = fetchedMap;
+                        dayRecords = fetchedMap;
+                    }
+                }
+            } catch (err) {
+                console.warn('Could not load saved attendance for date:', err);
             }
 
             const tbody = document.getElementById('attendanceChecklistBody');
@@ -1048,7 +1188,7 @@
                 const empName = emp.full_name || 'Employee';
                 const empStatus = emp.status || 'Active';
 
-                const savedAttendance = attendanceRecords[key] || (empStatus === 'Active' ? 'Present' : 'Absent');
+                const savedAttendance = dayRecords[key] || (empStatus === 'Active' ? 'Present' : 'Absent');
                 const isPresent = savedAttendance === 'Present';
 
                 const statusBadge = empStatus === 'Active'
@@ -1074,7 +1214,12 @@
                         </td>
                     </tr>`;
             }).join('');
+        }
 
+        async function openAttendanceModal() {
+            const dateInput = document.getElementById('attendanceDate');
+            dateInput.value = getSelectedCardDate();
+            await loadAttendanceRowsForDate();
             openModal('attendanceModal');
         }
 
@@ -1082,8 +1227,10 @@
             event.preventDefault();
             const attendanceDate = document.getElementById('attendanceDate').value;
             const selects = document.querySelectorAll('.att-select');
+            const saveBtn = document.getElementById('saveAttendanceBtn');
 
             const newRecords = {};
+            const payloadRecords = [];
             let presentCount = 0;
 
             selects.forEach(sel => {
@@ -1091,12 +1238,36 @@
                 const value = sel.value;
                 newRecords[empKey] = value;
                 if (value === 'Present') presentCount++;
+                if (empKey && empKey !== '—' && empKey.startsWith('EMP-')) {
+                    payloadRecords.push({ employee_id: empKey, status: value });
+                }
             });
 
-            attendanceRecords = newRecords;
-            updateSummaryCards();
-            closeModal('attendanceModal');
-            showToast('Attendance Submitted!', `${presentCount} present, ${selects.length - presentCount} absent on ${attendanceDate}.`);
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerText = 'Saving...';
+            }
+
+            try {
+                if (payloadRecords.length > 0) {
+                    await postJson(`${HR_API_BASE}/attendance/`, {
+                        date: attendanceDate,
+                        records: payloadRecords
+                    });
+                }
+                attendanceByDate[attendanceDate] = newRecords;
+                await updateSummaryCards();
+                closeModal('attendanceModal');
+                showToast('Attendance Submitted!', `${presentCount} present, ${selects.length - presentCount} absent on ${attendanceDate}.`);
+            } catch (error) {
+                console.error('Failed to save attendance:', error);
+                showToast('Attendance Failed', error.message || 'Could not save attendance.', true);
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = 'Submit';
+                }
+            }
         }
 
         function findEmployeeByNameOrId(rawQuery) {
@@ -1149,20 +1320,125 @@
             }
         }
 
-        function submitPayment(event) {
+        async function submitPayment(event) {
             event.preventDefault();
             const lookupVal = document.getElementById('payEmpLookup').value.trim();
             const emp = findEmployeeByNameOrId(lookupVal);
             const paymentMethod = document.getElementById('payMethodDisplay').value || 'Not Specified';
             const paymentStatus = document.getElementById('payStatusSelect').value;
+            const saveBtn = document.getElementById('savePaymentBtn');
 
-            if (emp) {
-                emp.payment_status = paymentStatus;
+            if (!emp || !emp.employee_id) {
+                showToast('Payment Failed', 'Please select a valid employee with an Employee ID.', true);
+                return;
             }
 
-            const displayTarget = emp ? emp.full_name : lookupVal;
-            closeModal('paymentModal');
-            showToast('Payment Status Saved!', `${displayTarget} (${paymentMethod}) marked as ${paymentStatus}.`);
+            if (saveBtn) {
+                saveBtn.disabled = true;
+                saveBtn.innerText = 'Saving...';
+            }
+
+            try {
+                const response = await fetch(`${HR_API_BASE}/payment-information/${encodeURIComponent(emp.employee_id)}/`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        payment_status: paymentStatus
+                    })
+                });
+
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(formatApiError(body, response.status));
+                }
+
+                await loadEmployees();
+                closeModal('paymentModal');
+                showToast('Payment Status Saved!', `${emp.full_name} (${paymentMethod}) marked as ${paymentStatus}.`);
+            } catch (error) {
+                console.error('Failed to save payment status:', error);
+                showToast('Payment Failed', error.message || 'Could not update payment status.', true);
+            } finally {
+                if (saveBtn) {
+                    saveBtn.disabled = false;
+                    saveBtn.innerText = 'Save Payment Status';
+                }
+            }
+        }
+
+        async function resetPaymentByBasis(basis, btnEl = null) {
+            const originalHtml = btnEl ? btnEl.innerHTML : '';
+            if (btnEl) {
+                btnEl.disabled = true;
+                btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Resetting...</span>`;
+            }
+
+            try {
+                const response = await fetch(`${HR_API_BASE}/payments/reset/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        date: getTodayIsoDate(),
+                        basis,
+                        force: true
+                    })
+                });
+
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(formatApiError(body, response.status));
+                }
+
+                await loadEmployees();
+                syncPaymentMethodFromLookup();
+                showToast(
+                    `${basis} Payments Reset`,
+                    `${body.reset_count ?? 0} ${basis.toLowerCase()} worker record(s) reset to Not Yet Paid.`
+                );
+            } catch (error) {
+                console.error(`Failed to reset ${basis} payments:`, error);
+                showToast('Reset Failed', error.message || `Could not reset ${basis.toLowerCase()} payment statuses.`, true);
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.innerHTML = originalHtml;
+                }
+            }
+        }
+
+        async function resetPaymentCycle(basis = null, force = true) {
+            try {
+                const response = await fetch(`${HR_API_BASE}/payments/reset/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: JSON.stringify({
+                        date: getTodayIsoDate(),
+                        basis,
+                        force
+                    })
+                });
+
+                const body = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(formatApiError(body, response.status));
+                }
+
+                await loadEmployees();
+                syncPaymentMethodFromLookup();
+                showToast('Payments Reset', `${body.reset_count ?? 0} record(s) reset to Not Yet Paid.`);
+            } catch (error) {
+                console.error('Failed to reset payments:', error);
+                showToast('Reset Failed', error.message || 'Could not reset payment statuses.', true);
+            }
         }
 
         async function loadEmployees() {
@@ -1172,22 +1448,27 @@
                     const data = await response.json();
                     const rawList = Array.isArray(data) ? data : (data.results || data.employees || []);
                     employees = rawList.map(normalizeEmployee);
-                    renderEmployees();
-                } else {
-                    renderEmployees();
                 }
             } catch (error) {
                 console.warn('Could not load employees from API:', error);
-                renderEmployees();
             }
+
+            renderEmployees();
+            await updateSummaryCards();
         }
 
         document.addEventListener('DOMContentLoaded', () => {
+            const today = getTodayIsoDate();
             const dateEl = document.getElementById('currentDateLabel');
             if (dateEl) {
                 dateEl.innerText = new Date().toLocaleDateString('en-KE', {
                     weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
                 });
+            }
+            const cardDateInput = document.getElementById('cardDateQuery');
+            if (cardDateInput) {
+                cardDateInput.value = today;
+                cardDateInput.addEventListener('input', handleCardDateChange);
             }
             toggleMobileMoneyFields();
             loadEmployees();
