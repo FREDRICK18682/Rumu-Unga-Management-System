@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Company Machine Maintenance Records</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+
+      --pending-bg: #fef3c7;
+      --pending-text: #92400e;
+      --pending-border: #fcd34d;
+
+      --progress-bg: #dbeafe;
+      --progress-text: #1e40af;
+      --progress-border: #93c5fd;
+
+      --completed-bg: #dcfce7;
+      --completed-text: #166534;
+      --completed-border: #86efac;
+
+      --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.05);
+      --shadow-md: 0 10px 25px rgba(17, 24, 39, 0.14);
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 28px 20px;
+    }
+
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .page-title h1 {
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .page-title p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .search-input {
+      padding: 10px 14px;
+      min-width: 240px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    /* Summary Cards */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .card-value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--text);
+    }
+
+    .card-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* Table Section */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      background-color: var(--surface-subtle);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.92rem;
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #fcfcfd;
+    }
+
+    .machine-name {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .machine-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Status Cell & Update Button */
+    .status-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-pending {
+      background-color: var(--pending-bg);
+      color: var(--pending-text);
+      border-color: var(--pending-border);
+    }
+
+    .badge-in-progress {
+      background-color: var(--progress-bg);
+      color: var(--progress-text);
+      border-color: var(--progress-border);
+    }
+
+    .badge-completed {
+      background-color: var(--completed-bg);
+      color: var(--completed-text);
+      border-color: var(--completed-border);
+    }
+
+    .btn-update {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .btn-update:hover {
+      background-color: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* Right-side Status Buttons */
+    .status-actions {
+      display: flex;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .status-btn {
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .status-btn:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    .status-btn.active-pending {
+      background-color: var(--pending-bg);
+      color: var(--pending-text);
+      border-color: var(--pending-border);
+    }
+
+    .status-btn.active-in-progress {
+      background-color: var(--progress-bg);
+      color: var(--progress-text);
+      border-color: var(--progress-border);
+    }
+
+    .status-btn.active-completed {
+      background-color: var(--completed-bg);
+      color: var(--completed-text);
+      border-color: var(--completed-border);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.35rem;
+      line-height: 1;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .close-btn:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .form-control {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+    }
+
+    @media (max-width: 900px) {
+      .summary-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .search-input {
+        min-width: 100%;
+      }
+
+      .header-actions {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="page-title">
+        <h1>Machine Maintenance Records</h1>
+        <p>Track maintenance performed on company-owned machines and update live statuses.</p>
+      </div>
+      <div class="header-actions">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search machine, code, technician..."
+          aria-label="Search machines"
+        />
+        <button type="button" id="openModalBtn" class="btn btn-primary">+ Add machine</button>
+      </div>
+    </header>
+
+    <!-- 3 Summary Cards -->
+    <section class="summary-grid" aria-label="Maintenance summary">
+      <div class="card">
+        <div class="card-label">Number of Machines</div>
+        <div class="card-value" id="totalMachinesCount">0</div>
+        <div class="card-sub">Total registered company machines</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Under Maintenance</div>
+        <div class="card-value" id="underMaintenanceCount">0</div>
+        <div class="card-sub">Pending &amp; In Progress</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Completed Maintenances</div>
+        <div class="card-value" id="completedCount">0</div>
+        <div class="card-sub">Finished maintenance jobs</div>
+      </div>
+    </section>
+
+    <!-- Machines Table -->
+    <section class="table-card" aria-label="Machines table">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Machine</th>
+              <th>Maintenance Task</th>
+              <th>Technician</th>
+              <th>Last Serviced</th>
+              <th>Status</th>
+              <th style="text-align: right;">Update Status</th>
+            </tr>
+          </thead>
+          <tbody id="machinesTableBody"></tbody>
+        </table>
+      </div>
+      <div id="emptyState" class="empty-state" style="display: none;">
+        No matching machines found. Click <strong>+ Add machine</strong> to add a record.
+      </div>
+    </section>
+  </div>
+
+  <!-- Add Machine Modal -->
+  <div id="addMachineModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Add Machine</h2>
+        <button type="button" id="closeModalBtn" class="close-btn" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="addMachineForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="machineName">Machine Name</label>
+            <input type="text" id="machineName" class="form-control" placeholder="e.g., Hydraulic Press #04" required />
+          </div>
+          <div class="form-group">
+            <label for="machineCode">Asset ID / Serial</label>
+            <input type="text" id="machineCode" class="form-control" placeholder="e.g., MCH-104" required />
+          </div>
+          <div class="form-group">
+            <label for="maintenanceTask">Maintenance Task</label>
+            <input type="text" id="maintenanceTask" class="form-control" placeholder="e.g., Hydraulic seal & fluid replacement" required />
+          </div>
+          <div class="form-group">
+            <label for="technicianName">Assigned Technician</label>
+            <input type="text" id="technicianName" class="form-control" placeholder="e.g., Samuel Kamau" required />
+          </div>
+          <div class="form-group">
+            <label for="initialStatus">Initial Status</label>
+            <select id="initialStatus" class="form-control">
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Machine</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STATUS_ORDER = ["Pending", "In Progress", "Completed"];
+
+    let machines = [
+      {
+        id: 1,
+        name: "CNC Milling Machine #01",
+        code: "MCH-101",
+        task: "Spindle alignment & coolant flush",
+        technician: "David Mwangi",
+        lastServiced: "2026-11-24",
+        status: "In Progress"
+      },
+      {
+        id: 2,
+        name: "Industrial Compressor B2",
+        code: "MCH-102",
+        task: "Air filter & pressure valve check",
+        technician: "Grace Wanjiku",
+        lastServiced: "2026-11-20",
+        status: "Completed"
+      },
+      {
+        id: 3,
+        name: "Packaging Conveyor Line A",
+        code: "MCH-103",
+        task: "Belt tensioning & sensor calibration",
+        technician: "Peter Ochieng",
+        lastServiced: "2026-11-28",
+        status: "Pending"
+      },
+      {
+        id: 4,
+        name: "Palletizer Arm #02",
+        code: "MCH-104",
+        task: "Servo motor lubrication & inspection",
+        technician: "Faith Njeri",
+        lastServiced: "2026-11-15",
+        status: "Completed"
+      }
+    ];
+
+    const tableBody = document.getElementById("machinesTableBody");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+
+    const totalMachinesCount = document.getElementById("totalMachinesCount");
+    const underMaintenanceCount = document.getElementById("underMaintenanceCount");
+    const completedCount = document.getElementById("completedCount");
+
+    const modal = document.getElementById("addMachineModal");
+    const openModalBtn = document.getElementById("openModalBtn");
+    const closeModalBtn = document.getElementById("closeModalBtn");
+    const cancelModalBtn = document.getElementById("cancelModalBtn");
+    const addMachineForm = document.getElementById("addMachineForm");
+
+    function getBadgeClass(status) {
+      if (status === "Completed") return "badge-completed";
+      if (status === "In Progress") return "badge-in-progress";
+      return "badge-pending";
+    }
+
+    function getActiveBtnClass(status, targetStatus) {
+      if (status !== targetStatus) return "";
+      if (targetStatus === "Completed") return "active-completed";
+      if (targetStatus === "In Progress") return "active-in-progress";
+      return "active-pending";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function updateSummaryCards() {
+      const total = machines.length;
+      const underMaintenance = machines.filter(
+        (m) => m.status === "Pending" || m.status === "In Progress"
+      ).length;
+      const completed = machines.filter((m) => m.status === "Completed").length;
+
+      totalMachinesCount.textContent = total;
+      underMaintenanceCount.textContent = underMaintenance;
+      completedCount.textContent = completed;
+    }
+
+    function setMachineStatus(id, newStatus) {
+      const machine = machines.find((m) => m.id === id);
+      if (!machine) return;
+      machine.status = newStatus;
+      machine.lastServiced = new Date().toISOString().slice(0, 10);
+      render();
+    }
+
+    function cycleMachineStatus(id) {
+      const machine = machines.find((m) => m.id === id);
+      if (!machine) return;
+      const currentIndex = STATUS_ORDER.indexOf(machine.status);
+      const nextStatus = STATUS_ORDER[(currentIndex + 1) % STATUS_ORDER.length];
+      setMachineStatus(id, nextStatus);
+    }
+
+    function renderTable() {
+      const query = searchInput.value.trim().toLowerCase();
+      const filtered = machines.filter((m) => {
+        if (!query) return true;
+        return (
+          m.name.toLowerCase().includes(query) ||
+          m.code.toLowerCase().includes(query) ||
+          m.task.toLowerCase().includes(query) ||
+          m.technician.toLowerCase().includes(query) ||
+          m.status.toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        tableBody.innerHTML = "";
+        emptyState.style.display = "block";
+        return;
+      }
+
+      emptyState.style.display = "none";
+      tableBody.innerHTML = filtered
+        .map(
+          (m) => `
+          <tr>
+            <td>
+              <div class="machine-name">${escapeHtml(m.name)}</div>
+              <div class="machine-meta">${escapeHtml(m.code)}</div>
+            </td>
+            <td>${escapeHtml(m.task)}</td>
+            <td>${escapeHtml(m.technician)}</td>
+            <td>${escapeHtml(m.lastServiced)}</td>
+            <td>
+              <div class="status-cell">
+                <span class="badge ${getBadgeClass(m.status)}">${escapeHtml(m.status)}</span>
+                <button
+                  type="button"
+                  class="btn-update"
+                  data-action="cycle"
+                  data-id="${m.id}"
+                  title="Cycle status"
+                >Update</button>
+              </div>
+            </td>
+            <td>
+              <div class="status-actions">
+                <button
+                  type="button"
+                  class="status-btn ${getActiveBtnClass(m.status, "Pending")}"
+                  data-action="set"
+                  data-status="Pending"
+                  data-id="${m.id}"
+                >Pending</button>
+                <button
+                  type="button"
+                  class="status-btn ${getActiveBtnClass(m.status, "In Progress")}"
+                  data-action="set"
+                  data-status="In Progress"
+                  data-id="${m.id}"
+                >In Progress</button>
+                <button
+                  type="button"
+                  class="status-btn ${getActiveBtnClass(m.status, "Completed")}"
+                  data-action="set"
+                  data-status="Completed"
+                  data-id="${m.id}"
+                >Completed</button>
+              </div>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function render() {
+      updateSummaryCards();
+      renderTable();
+    }
+
+    function openModal() {
+      modal.classList.add("open");
+      document.getElementById("machineName").focus();
+    }
+
+    function closeModal() {
+      modal.classList.remove("open");
+      addMachineForm.reset();
+    }
+
+    openModalBtn.addEventListener("click", openModal);
+    closeModalBtn.addEventListener("click", closeModal);
+    cancelModalBtn.addEventListener("click", closeModal);
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeModal();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && modal.classList.contains("open")) {
+        closeModal();
+      }
+    });
+
+    addMachineForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("machineName").value.trim();
+      const code = document.getElementById("machineCode").value.trim();
+      const task = document.getElementById("maintenanceTask").value.trim();
+      const technician = document.getElementById("technicianName").value.trim();
+      const status = document.getElementById("initialStatus").value;
+
+      if (!name || !code || !task || !technician) return;
+
+      const nextId = machines.length ? Math.max(...machines.map((m) => m.id)) + 1 : 1;
+      machines.unshift({
+        id: nextId,
+        name,
+        code,
+        task,
+        technician,
+        lastServiced: new Date().toISOString().slice(0, 10),
+        status
+      });
+
+      closeModal();
+      render();
+    });
+
+    tableBody.addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+
+      const id = Number(btn.dataset.id);
+      const action = btn.dataset.action;
+
+      if (action === "cycle") {
+        cycleMachineStatus(id);
+      } else if (action === "set") {
+        setMachineStatus(id, btn.dataset.status);
+      }
+    });
+
+    searchInput.addEventListener("input", renderTable);
+
+    render();
+  </script>
+</body>
+</html>
