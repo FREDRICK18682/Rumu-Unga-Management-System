@@ -1,7 +1,10 @@
 import json
-from django.db.models import Sum
+import urllib.error
+import urllib.request
+from django.apps import apps
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -24,7 +27,7 @@ def inventory_view(request):
 
 class UngaBalesInventoryAPIView(generics.ListCreateAPIView):
     queryset = UngaBale.objects.all()
-    serializer_class = UngaInventorySerializer 
+    serializer_class = UngaInventorySerializer
 
 
 class CompanyMachineryInventoryAPIView(generics.ListCreateAPIView):
@@ -47,6 +50,62 @@ def _classify_bale_type(raw_value):
     if cleaned in ("2KG", "2KGS"):
         return "2KG"
     return None
+
+
+def _get_maintenance_state(machine):
+    """Return (accepted_for_maintenance, maintenance_completed) for a machine."""
+    try:
+        Maintenance = apps.get_model("maintenance", "Maintenance")
+    except LookupError:
+        return False, False
+
+    records = Maintenance.objects.filter(machine=machine)
+    has_any_record = records.exists()
+    has_open_record = records.filter(status__in=["pending", "in_progress"]).exists()
+    has_completed_record = records.filter(status="completed").exists()
+
+    accepted_for_maintenance = has_any_record
+    maintenance_completed = has_any_record and has_completed_record and not has_open_record
+    return accepted_for_maintenance, maintenance_completed
+
+
+def _collect_machine_info(machine, extra_data=None):
+    """Gather all relevant fields and metadata for a CompanyMachinery instance."""
+    extra_data = extra_data or {}
+    model_fields = {
+        field.name: getattr(machine, field.name)
+        for field in machine._meta.fields
+    }
+    if "last_serviced" in model_fields and model_fields["last_serviced"] is not None:
+        model_fields["last_serviced"] = model_fields["last_serviced"].isoformat()
+
+    model_fields.update({
+        "machine_id": machine.id,
+        "machinery_name": machine.machinery_name,
+        "status": machine.status,
+        "task": str(extra_data.get("task") or f"Maintenance required for {machine.machinery_name}").strip(),
+        "technician": str(extra_data.get("technician") or "Unassigned").strip(),
+        "maintenance_status": str(extra_data.get("maintenance_status") or "pending").strip(),
+    })
+    return model_fields
+
+
+def _send_under_maintenance_info_to_maintenances(request, payload):
+    """Send machine info to the maintenances app API when status is Under Maintenance."""
+    target_url = request.build_absolute_uri(
+        reverse("maintenances:sync_under_maintenance")
+    )
+    req = urllib.request.Request(
+        url=target_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Requested-With": "XMLHttpRequest",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=10) as resp:
+        return json.loads(resp.read().decode("utf-8"))
 
 
 # An API to sum 1KG and 2KG bales separately from the store
@@ -76,18 +135,21 @@ def set_bales_stock(request):
 # An API to display the machines owned by the company
 def get_machinary_list(request):
     machines = CompanyMachinery.objects.all()
-    machinary_list = [
-        {
+    machinary_list = []
+    for m in machines:
+        accepted, completed = _get_maintenance_state(m)
+        machinary_list.append({
             'id': m.id,
             'machinery_name': m.machinery_name,
             'status': m.status,
-        }
-        for m in machines
-    ]
+            'last_serviced': m.last_serviced.isoformat() if m.last_serviced else None,
+            'accepted_for_maintenance': accepted,
+            'maintenance_completed': completed,
+        })
     return JsonResponse({'machinary': machinary_list})
 
 
-# An API to update the company machinery records
+# An API to update the company machinery records and forward info when Under Maintenance
 @require_http_methods(["PUT", "PATCH"])
 def update_companymachinery(request, pk):
     try:
@@ -95,18 +157,56 @@ def update_companymachinery(request, pk):
         data = json.loads(request.body)
 
         if 'machinery_name' in data and data['machinery_name'] is not None:
-            machine.machinery_name = str(data['machinery_name']).strip()
+            cleaned_name = str(data['machinery_name']).strip()
+            if cleaned_name:
+                machine.machinery_name = cleaned_name
+
         if 'status' in data and data['status'] is not None:
-            machine.status = str(data['status']).strip()
+            new_status = str(data['status']).strip()
+            valid_statuses = {choice[0] for choice in CompanyMachinery.STATUS_CHOICES}
+            if new_status not in valid_statuses:
+                return JsonResponse({'error': 'Invalid machine status'}, status=400)
+
+            accepted, completed = _get_maintenance_state(machine)
+            if new_status == 'Operational' and not (accepted and completed):
+                return JsonResponse(
+                    {
+                        'error': (
+                            'Operational status can only be set after the machine is '
+                            'accepted for maintenance and completed in the maintenance app.'
+                        )
+                    },
+                    status=400,
+                )
+
+            machine.status = new_status
 
         machine.save()
 
-        return JsonResponse({
+        maintenance_sync = None
+        maintenance_sync_warning = None
+
+        # Check if machine status is Under Maintenance, gather info, and send to maintenances app API
+        if machine.status == 'Under Maintenance':
+            machine_payload = _collect_machine_info(machine, extra_data=data)
+            try:
+                maintenance_sync = _send_under_maintenance_info_to_maintenances(
+                    request, machine_payload
+                )
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as sync_err:
+                maintenance_sync_warning = str(sync_err)
+
+        response_data = {
             'message': 'Machinery updated successfully',
             'id': machine.id,
             'machinery_name': machine.machinery_name,
             'status': machine.status,
-        }, status=200)
+            'maintenance_sync': maintenance_sync,
+        }
+        if maintenance_sync_warning:
+            response_data['maintenance_sync_warning'] = maintenance_sync_warning
+
+        return JsonResponse(response_data, status=200)
 
     except json.JSONDecodeError:
         return JsonResponse({'error': 'Invalid JSON payload'}, status=400)
