@@ -28,4 +28,5 @@ urlpatterns = [
     path('human_resource/', include('human_resource.urls')),
     path('exepnses/', include('expenses.urls')),
     path('maintenances/', include('maintenances.urls')),
+    path('credits/', include('credits.urls')),
 ]

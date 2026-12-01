@@ -488,6 +488,28 @@
       padding: 24px;
     }
 
+    /* Payment Status Badges */
+    .status-badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .status-paid {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .status-credit {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
     /* Footer */
     footer {
       border-top: 1px solid var(--border-color);
@@ -581,6 +603,13 @@
             <input type="number" id="cust-cost" value="0" readonly required />
           </div>
           <div class="form-group">
+            <label for="cust-payment-status">Payment Status</label>
+            <select id="cust-payment-status" required>
+              <option value="Paid" selected>Paid</option>
+              <option value="Credit">Credit</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label for="cust-date">Date Milled</label>
             <input type="date" id="cust-date" required />
           </div>
@@ -612,6 +641,13 @@
           <div class="form-group">
             <label for="school-value">Total Value (Auto - KSH)</label>
             <input type="number" id="school-value" value="0" readonly required />
+          </div>
+          <div class="form-group">
+            <label for="school-payment-status">Payment Status</label>
+            <select id="school-payment-status" required>
+              <option value="Paid" selected>Paid</option>
+              <option value="Credit">Credit</option>
+            </select>
           </div>
           <div class="form-group">
             <label for="school-date">Date Milled</label>
@@ -682,6 +718,7 @@
               <th>Kg</th>
               <th>Unga Grade</th>
               <th>Total Cost</th>
+              <th>Payment Status</th>
             </tr>
           </thead>
           <tbody id="customer-table-body"></tbody>
@@ -697,6 +734,7 @@
               <th>School Name</th>
               <th>Number of Bags</th>
               <th>Total Value</th>
+              <th>Payment Status</th>
             </tr>
           </thead>
           <tbody id="school-table-body"></tbody>
@@ -822,6 +860,7 @@
       const kg = document.getElementById("cust-kg").value.trim();
       const grade = document.getElementById("cust-grade").value;
       const cost = calculateCustomerCost();
+      const paymentStatus = document.getElementById("cust-payment-status").value;
       const date = document.getElementById("cust-date").value;
 
       document.getElementById("cust-cost").value = cost;
@@ -830,6 +869,7 @@
         kgs: `${kg}kgs`,
         unga_grade: grade,
         total_cost: cost,
+        payment_status: paymentStatus,
         date_milled: date,
       };
 
@@ -858,12 +898,13 @@
         await renderDashboard();
 
         document.getElementById("customer-milling-form").reset();
+        document.getElementById("cust-payment-status").value = "Paid";
         document.getElementById("cust-date").value = date;
         updateCustomerCost();
 
         showStatusMessage(
           "customer-success-msg",
-          `✓ Saved to database: ${kg} kg (${grade}) - KSH ${Number(cost).toLocaleString()} milled on ${date}.`
+          `✓ Saved to database: ${kg} kg (${grade}) - KSH ${Number(cost).toLocaleString()} [${paymentStatus}] milled on ${date}.`
         );
       } catch (error) {
         console.error("Network error saving customer record:", error);
@@ -881,6 +922,7 @@
       const school = document.getElementById("school-name").value.trim();
       const bags = parseInt(document.getElementById("school-bags").value, 10);
       const value = calculateSchoolValue();
+      const paymentStatus = document.getElementById("school-payment-status").value;
       const date = document.getElementById("school-date").value;
 
       document.getElementById("school-value").value = value;
@@ -889,6 +931,7 @@
         name_of_school: school,
         number_of_bags: bags,
         total_value: value,
+        payment_status: paymentStatus,
         date_milled: date,
       };
 
@@ -917,12 +960,13 @@
         await renderDashboard();
 
         document.getElementById("school-milling-form").reset();
+        document.getElementById("school-payment-status").value = "Paid";
         document.getElementById("school-date").value = date;
         updateSchoolValue();
 
         showStatusMessage(
           "school-success-msg",
-          `✓ Saved to database: ${school} (${bags} bags, KSH ${Number(value).toLocaleString()}) milled on ${date}.`
+          `✓ Saved to database: ${school} (${bags} bags, KSH ${Number(value).toLocaleString()}) [${paymentStatus}] milled on ${date}.`
         );
       } catch (error) {
         console.error("Network error saving school record:", error);
@@ -934,10 +978,17 @@
       }
     }
 
+    function renderPaymentBadge(status) {
+      const normalized = (status || "Paid").trim();
+      const isCredit = normalized.toLowerCase() === "credit";
+      const badgeClass = isCredit ? "status-credit" : "status-paid";
+      return `<span class="status-badge ${badgeClass}">${normalized}</span>`;
+    }
+
     function renderTables(localRecords, schoolRecords) {
       const customerBody = document.getElementById("customer-table-body");
       if (!localRecords.length) {
-        customerBody.innerHTML = `<tr class="empty-row"><td colspan="3">No customer milling records found for this date.</td></tr>`;
+        customerBody.innerHTML = `<tr class="empty-row"><td colspan="4">No customer milling records found for this date.</td></tr>`;
       } else {
         customerBody.innerHTML = localRecords
           .map(
@@ -946,6 +997,7 @@
               <td>${r.kgs}</td>
               <td>${r.unga_grade}</td>
               <td>KSH ${Number(r.amount).toLocaleString()}</td>
+              <td>${renderPaymentBadge(r.payment_status)}</td>
             </tr>
           `
           )
@@ -954,7 +1006,7 @@
 
       const schoolBody = document.getElementById("school-table-body");
       if (!schoolRecords.length) {
-        schoolBody.innerHTML = `<tr class="empty-row"><td colspan="3">No school milling records found for this date.</td></tr>`;
+        schoolBody.innerHTML = `<tr class="empty-row"><td colspan="4">No school milling records found for this date.</td></tr>`;
       } else {
         schoolBody.innerHTML = schoolRecords
           .map(
@@ -963,6 +1015,7 @@
               <td>${idx + 1}. ${r.name_of_school}</td>
               <td>${r.number_of_bags} bags</td>
               <td>KSH ${Number(r.amount).toLocaleString()}</td>
+              <td>${renderPaymentBadge(r.payment_status)}</td>
             </tr>
           `
           )

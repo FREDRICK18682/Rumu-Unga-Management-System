@@ -26,6 +26,13 @@ def extract_kgs(value):
     return Decimal(match.group(0)) if match else Decimal("0.00")
 
 
+def normalize_payment_status(value):
+    if not value:
+        return "Paid"
+    cleaned = str(value).strip().lower()
+    return "Credit" if cleaned == "credit" else "Paid"
+
+
 def milling_view(request):
     return render(request, "milling/milling.html")
 
@@ -37,6 +44,9 @@ class LocalMillingAPIView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         kgs_raw = serializer.validated_data.get("kgs")
         grade = serializer.validated_data.get("unga_grade")
+        payment_status = normalize_payment_status(
+            serializer.validated_data.get("payment_status")
+        )
 
         kg_amount = extract_kgs(kgs_raw)
         if kg_amount <= Decimal("0.00"):
@@ -47,7 +57,11 @@ class LocalMillingAPIView(generics.ListCreateAPIView):
             raise ValidationError({"unga_grade": "Invalid grade. Choose 'Grade 1' or 'Grade 2'."})
 
         calculated_cost = (kg_amount * rate).quantize(Decimal("0.01"))
-        serializer.save(total_cost=calculated_cost)
+        save_kwargs = {"total_cost": calculated_cost}
+        if "payment_status" in LocalMIllingSerializer.Meta.fields:
+            save_kwargs["payment_status"] = payment_status
+
+        serializer.save(**save_kwargs)
 
 
 class SchoolMillRecordsAPIView(generics.ListCreateAPIView):
@@ -56,11 +70,19 @@ class SchoolMillRecordsAPIView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         bags = serializer.validated_data.get("number_of_bags")
+        payment_status = normalize_payment_status(
+            serializer.validated_data.get("payment_status")
+        )
+
         if bags is None or int(bags) <= 0:
             raise ValidationError({"number_of_bags": "Number of bags must be greater than 0."})
 
         calculated_value = (Decimal(int(bags)) * SCHOOL_BAG_PRICE).quantize(Decimal("0.01"))
-        serializer.save(total_value=calculated_value)
+        save_kwargs = {"total_value": calculated_value}
+        if "payment_status" in SchoolMillRecordsSerializer.Meta.fields:
+            save_kwargs["payment_status"] = payment_status
+
+        serializer.save(**save_kwargs)
 
 
 class DailyMillingSummaryAPIView(APIView):
@@ -79,10 +101,20 @@ class DailyMillingSummaryAPIView(APIView):
 
         local_records = []
         total_kgs = Decimal("0.00")
+        paid_money = Decimal("0.00")
+        credit_money = Decimal("0.00")
 
         for row in local_qs:
             extracted = extract_kgs(row.kgs)
             total_kgs += extracted
+            status_val = normalize_payment_status(getattr(row, "payment_status", "Paid"))
+            amount_dec = Decimal(row.total_cost or "0.00")
+
+            if status_val == "Credit":
+                credit_money += amount_dec
+            else:
+                paid_money += amount_dec
+
             local_records.append(
                 {
                     "id": row.id,
@@ -91,21 +123,32 @@ class DailyMillingSummaryAPIView(APIView):
                     "kgs_value": str(extracted),
                     "unga_grade": row.unga_grade,
                     "amount": str(row.total_cost),
+                    "payment_status": status_val,
                     "date_milled": str(row.date_milled),
                 }
             )
 
-        school_records = [
-            {
-                "id": row.id,
-                "source": "School Mill",
-                "name_of_school": row.name_of_school,
-                "number_of_bags": row.number_of_bags,
-                "amount": str(row.total_value),
-                "date_milled": str(row.date_milled),
-            }
-            for row in school_qs
-        ]
+        school_records = []
+        for row in school_qs:
+            status_val = normalize_payment_status(getattr(row, "payment_status", "Paid"))
+            amount_dec = Decimal(row.total_value or "0.00")
+
+            if status_val == "Credit":
+                credit_money += amount_dec
+            else:
+                paid_money += amount_dec
+
+            school_records.append(
+                {
+                    "id": row.id,
+                    "source": "School Mill",
+                    "name_of_school": row.name_of_school,
+                    "number_of_bags": row.number_of_bags,
+                    "amount": str(row.total_value),
+                    "payment_status": status_val,
+                    "date_milled": str(row.date_milled),
+                }
+            )
 
         local_money = local_qs.aggregate(total=Sum("total_cost"))["total"] or Decimal("0.00")
         school_money = school_qs.aggregate(total=Sum("total_value"))["total"] or Decimal("0.00")
@@ -119,6 +162,8 @@ class DailyMillingSummaryAPIView(APIView):
                     "local_money_collected": str(local_money),
                     "school_money_collected": str(school_money),
                     "total_money_collected": str(total_money_collected),
+                    "paid_money_collected": str(paid_money.quantize(Decimal("0.01"))),
+                    "credit_money_collected": str(credit_money.quantize(Decimal("0.01"))),
                 },
                 "local_records": local_records,
                 "school_records": school_records,

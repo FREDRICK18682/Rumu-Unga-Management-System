@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ngano Flour Mill - Credit Clearance</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --accent-green: #059669;
+      --accent-orange: #d97706;
+      --accent-red: #dc2626;
+      --text-dark: #0f172a;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --row-alt: #f8fafc;
+      --radius-sm: 8px;
+      --radius-lg: 12px;
+      --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.05), 0 1px 2px -1px rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.07), 0 2px 4px -2px rgb(0 0 0 / 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 16px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      padding-right: 20px;
+      border-right: 1px solid var(--border-color);
+      color: var(--primary);
+    }
+
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      background: #e0e7ff;
+      color: var(--primary);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .page-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 0.85rem;
+    }
+
+    .meta-block span {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .meta-block strong {
+      font-weight: 600;
+    }
+
+    .container {
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 24px 32px;
+      flex: 1;
+    }
+
+    .action-banner {
+      background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-md);
+      color: #ffffff;
+    }
+
+    .action-banner p {
+      font-size: 0.88rem;
+      opacity: 0.9;
+      margin-top: 4px;
+    }
+
+    .banner-buttons {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border: none;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.08);
+    }
+
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+    }
+
+    .btn-green {
+      background: var(--accent-green);
+    }
+
+    .btn-orange {
+      background: var(--accent-orange);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text-dark);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .stat-card strong {
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .filter-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-controls select,
+    .filter-controls input {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      background: #ffffff;
+      color: var(--text-dark);
+    }
+
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 24px;
+    }
+
+    .table-card h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      text-align: left;
+      padding: 12px 14px;
+      font-weight: 600;
+      border-bottom: 2px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover {
+      background: var(--row-alt);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .badge-credit {
+      background: #fffbeb;
+      color: #92400e;
+      border: 1px solid #fde68a;
+    }
+
+    .badge-partial {
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    .badge-paid {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .amount-due {
+      font-weight: 700;
+      color: var(--accent-red);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      max-width: 480px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .modal-summary {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+      display: grid;
+      gap: 6px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .form-group input,
+    .form-group select {
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+    }
+
+    .form-group input[readonly],
+    .form-group input:disabled {
+      background: #f1f5f9;
+      color: var(--text-dark);
+      font-weight: 600;
+      cursor: not-allowed;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    footer {
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-card);
+      padding: 16px 32px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1000px) {
+      .cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+      .top-header, .container {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="header-left">
+      <div class="brand">
+        <div class="brand-icon">🌾</div>
+        <span>Ngano Flour Mill</span>
+      </div>
+      <h1 class="page-title">Credit Clearance &amp; Balances</h1>
+    </div>
+    <div class="header-right">
+      <div class="meta-block">
+        <span>Date</span>
+        <strong id="header-date"></strong>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="action-banner">
+      <div>
+        <h2>Unpaid Milling &amp; Sales Credit</h2>
+        <p>Clear balances in full or record a part payment against open credit entries.</p>
+      </div>
+      <div class="banner-buttons">
+        <a href="{% url 'Home:index' %}" class="btn btn-ghost">🏠 Home</a>
+      </div>
+    </section>
+
+    <section class="cards-grid">
+      <div class="stat-card">
+        <span>Total Outstanding Credit</span>
+        <strong id="sum-total-credit">KSH 0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Customer &amp; Sales Credit</span>
+        <strong id="sum-customer-sales-credit">KSH 0</strong>
+      </div>
+      <div class="stat-card">
+        <span>School Milling Credit</span>
+        <strong id="sum-school-credit">KSH 0</strong>
+      </div>
+      <div class="stat-card">
+        <span>Cleared This Session</span>
+        <strong id="sum-cleared-session">KSH 0</strong>
+      </div>
+    </section>
+
+    <section class="filter-bar">
+      <div class="filter-controls">
+        <select id="filter-source" onchange="renderCreditTable()">
+          <option value="ALL">All Sources (Milling &amp; Sales)</option>
+          <option value="Customer Milling">Customer Milling</option>
+          <option value="School Milling">School Milling</option>
+          <option value="Unga Sales">Unga Sales</option>
+        </select>
+
+        <select id="filter-status" onchange="renderCreditTable()">
+          <option value="UNPAID">Unpaid &amp; Partial Only</option>
+          <option value="Credit">Full Credit Only</option>
+          <option value="Partial Credit">Partial Credit Only</option>
+          <option value="ALL">Include Cleared (Paid)</option>
+        </select>
+      </div>
+
+      <div class="filter-controls">
+        <input type="text" id="filter-search" placeholder="Search source or status..." oninput="renderCreditTable()" />
+      </div>
+    </section>
+
+    <section class="table-card">
+      <h3>Pending Credit Accounts</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Original Total</th>
+              <th>Paid So Far</th>
+              <th>Balance Due</th>
+              <th>Status</th>
+              <th>Clear Credit</th>
+            </tr>
+          </thead>
+          <tbody id="credit-table-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="table-card">
+      <h3>Recent Clearance Log</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Source</th>
+              <th>Mode</th>
+              <th>Method</th>
+              <th>Amount Cleared</th>
+              <th>Remaining Balance</th>
+            </tr>
+          </thead>
+          <tbody id="clearance-log-body">
+            <tr>
+              <td colspan="6" style="text-align:center; color:var(--text-muted); padding:18px;">
+                No payments recorded yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Clear Credit Modal (Full or Part) -->
+  <div id="clear-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Clear Credit</h3>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="closeClearModal()">✕</button>
+      </div>
+
+      <div class="modal-summary">
+        <div><strong>Source:</strong> <span id="modal-account"></span></div>
+        <div><strong>Original Amount:</strong> <span id="modal-original"></span></div>
+        <div><strong>Current Balance Due:</strong> <span id="modal-balance" style="color:var(--accent-red); font-weight:700;"></span></div>
+      </div>
+
+      <form id="clear-credit-form" onsubmit="submitCreditPayment(event)">
+        <div class="form-group">
+          <label for="payment-mode">Clearance Type</label>
+          <select id="payment-mode" onchange="onModeChange()">
+            <option value="FULL">Full Clearance (Pay Entire Balance)</option>
+            <option value="PART">Part</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="payment-amount">Amount to Pay Now (KSH)</label>
+          <input type="number" id="payment-amount" min="1" step="0.01" required oninput="updateRemainingPreview()" />
+        </div>
+
+        <div class="form-group">
+          <label for="payment-method">Payment Method</label>
+          <select id="payment-method">
+            <option value="Cash">Cash</option>
+            <option value="M-Pesa">M-Pesa</option>
+          </select>
+        </div>
+
+        <div style="font-size:0.86rem; color:var(--text-muted);">
+          Remaining balance after payment: <strong id="modal-remaining-preview" style="color:var(--text-dark);">KSH 0</strong>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeClearModal()">Cancel</button>
+          <button type="submit" class="btn btn-green">Confirm Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <footer>
+    <span>Ngano Flour Mill Credit App v1.0</span>
+    <span>Operator: John Kamau</span>
+  </footer>
+
+  <script>
+    const API_ENDPOINTS = {
+      creditList: "",
+      settleCredit: "",
+    };
+
+    // Sample initial items for visual preview until wired to the backend API
+    let creditRecords = [
+      {
+        id: 1,
+        source: "Customer Milling",
+        total_amount: 1200,
+        amount_paid: 0,
+        status: "Credit",
+      },
+      {
+        id: 2,
+        source: "School Milling",
+        total_amount: 85800,
+        amount_paid: 25000,
+        status: "Partial Credit",
+      },
+      {
+        id: 3,
+        source: "Unga Sales",
+        total_amount: 1650,
+        amount_paid: 0,
+        status: "Credit",
+      },
+    ];
+
+    let clearedThisSession = 0;
+    let activeRecordId = null;
+    const clearanceLogs = [];
+
+    function formatKSH(val) {
+      return `KSH ${Number(val || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+    }
+
+    function getBalance(record) {
+      return Math.max(0, Number((record.total_amount - record.amount_paid).toFixed(2)));
+    }
+
+    function renderBadge(status) {
+      if (status === "Paid") {
+        return `<span class="badge badge-paid">Paid</span>`;
+      }
+      if (status === "Partial Credit") {
+        return `<span class="badge badge-partial">Partial Credit</span>`;
+      }
+      return `<span class="badge badge-credit">Credit</span>`;
+    }
+
+    function updateSummaryCards() {
+      let totalCredit = 0;
+      let custSalesCredit = 0;
+      let schoolCredit = 0;
+
+      for (const r of creditRecords) {
+        const bal = getBalance(r);
+        totalCredit += bal;
+        if (r.source === "School Milling") {
+          schoolCredit += bal;
+        } else {
+          custSalesCredit += bal;
+        }
+      }
+
+      document.getElementById("sum-total-credit").textContent = formatKSH(totalCredit);
+      document.getElementById("sum-customer-sales-credit").textContent = formatKSH(custSalesCredit);
+      document.getElementById("sum-school-credit").textContent = formatKSH(schoolCredit);
+      document.getElementById("sum-cleared-session").textContent = formatKSH(clearedThisSession);
+    }
+
+    function renderCreditTable() {
+      const sourceFilter = document.getElementById("filter-source").value;
+      const statusFilter = document.getElementById("filter-status").value;
+      const searchTerm = document.getElementById("filter-search").value.trim().toLowerCase();
+
+      const filtered = creditRecords.filter((r) => {
+        const bal = getBalance(r);
+        if (sourceFilter !== "ALL" && r.source !== sourceFilter) return false;
+        if (statusFilter === "UNPAID" && bal <= 0) return false;
+        if (statusFilter === "Credit" && r.status !== "Credit") return false;
+        if (statusFilter === "Partial Credit" && r.status !== "Partial Credit") return false;
+        if (searchTerm) {
+          const hay = `${r.source} ${r.status}`.toLowerCase();
+          if (!hay.includes(searchTerm)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById("credit-table-body");
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:24px;">No matching credit records found.</td></tr>`;
+        updateSummaryCards();
+        return;
+      }
+
+      tbody.innerHTML = filtered
+        .map((r) => {
+          const bal = getBalance(r);
+          const isCleared = bal <= 0;
+          return `
+            <tr>
+              <td><strong>${r.source}</strong></td>
+              <td>${formatKSH(r.total_amount)}</td>
+              <td>${formatKSH(r.amount_paid)}</td>
+              <td class="${isCleared ? "" : "amount-due"}">${formatKSH(bal)}</td>
+              <td>${renderBadge(r.status)}</td>
+              <td>
+                <button type="button" class="btn btn-green btn-sm" ${isCleared ? "disabled" : ""} onclick="openClearModal(${r.id})">
+                  Clear
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      updateSummaryCards();
+    }
+
+    function openClearModal(id) {
+      const record = creditRecords.find((item) => item.id === id);
+      if (!record) return;
+
+      activeRecordId = id;
+      const balance = getBalance(record);
+
+      document.getElementById("modal-account").textContent = record.source;
+      document.getElementById("modal-original").textContent = formatKSH(record.total_amount);
+      document.getElementById("modal-balance").textContent = formatKSH(balance);
+
+      const modeSelect = document.getElementById("payment-mode");
+      modeSelect.value = "FULL";
+
+      const amountInput = document.getElementById("payment-amount");
+      amountInput.max = balance;
+
+      onModeChange();
+      document.getElementById("clear-modal").classList.add("open");
+    }
+
+    function closeClearModal() {
+      activeRecordId = null;
+      document.getElementById("clear-modal").classList.remove("open");
+    }
+
+    function onModeChange() {
+      const record = creditRecords.find((item) => item.id === activeRecordId);
+      if (!record) return;
+      const balance = getBalance(record);
+      const mode = document.getElementById("payment-mode").value;
+      const amountInput = document.getElementById("payment-amount");
+
+      if (mode === "FULL") {
+        amountInput.value = balance;
+        amountInput.readOnly = true;
+        amountInput.disabled = true;
+      } else {
+        amountInput.readOnly = false;
+        amountInput.disabled = false;
+        amountInput.value = "";
+        amountInput.placeholder = `Enter amount up to ${balance}`;
+        amountInput.focus();
+      }
+      updateRemainingPreview();
+    }
+
+    function updateRemainingPreview() {
+      const record = creditRecords.find((item) => item.id === activeRecordId);
+      if (!record) return;
+      const balance = getBalance(record);
+      const payAmt = parseFloat(document.getElementById("payment-amount").value) || 0;
+      const remaining = Math.max(0, Number((balance - payAmt).toFixed(2)));
+      document.getElementById("modal-remaining-preview").textContent = formatKSH(remaining);
+    }
+
+    function renderClearanceLog() {
+      const logBody = document.getElementById("clearance-log-body");
+      if (!clearanceLogs.length) return;
+
+      logBody.innerHTML = clearanceLogs
+        .map(
+          (entry) => `
+          <tr>
+            <td>${entry.time}</td>
+            <td>${entry.source}</td>
+            <td>${entry.mode}</td>
+            <td>${entry.method}</td>
+            <td><strong>${formatKSH(entry.amount)}</strong></td>
+            <td>${formatKSH(entry.remaining)}</td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    async function submitCreditPayment(event) {
+      event.preventDefault();
+      const record = creditRecords.find((item) => item.id === activeRecordId);
+      if (!record) return;
+
+      const balance = getBalance(record);
+      const mode = document.getElementById("payment-mode").value;
+      const method = document.getElementById("payment-method").value;
+      const payAmt =
+        mode === "FULL"
+          ? balance
+          : parseFloat(document.getElementById("payment-amount").value);
+
+      if (Number.isNaN(payAmt) || payAmt <= 0 || payAmt > balance) {
+        alert(`Enter a valid payment amount between KSH 1 and ${formatKSH(balance)}.`);
+        return;
+      }
+
+      record.amount_paid = Number((record.amount_paid + payAmt).toFixed(2));
+      const newBalance = getBalance(record);
+      record.status = newBalance <= 0 ? "Paid" : "Partial Credit";
+      clearedThisSession = Number((clearedThisSession + payAmt).toFixed(2));
+
+      const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      clearanceLogs.unshift({
+        time: nowTime,
+        source: record.source,
+        mode: newBalance <= 0 ? "Full Clearance" : "Part",
+        method,
+        amount: payAmt,
+        remaining: newBalance,
+      });
+
+      closeClearModal();
+      renderCreditTable();
+      renderClearanceLog();
+    }
+
+    document.getElementById("header-date").textContent = new Date().toISOString().slice(0, 10);
+    renderCreditTable();
+  </script>
+</body>
+</html>
