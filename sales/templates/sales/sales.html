@@ -171,8 +171,8 @@
                 name="unga_bale_size"
                 class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/20"
               >
-                <option value="Unga Maize (12 x 2kg)" data-rate="1500">1KG Unga Bale (12 × 2kg)</option>
-                <option value="Unga Maize (24 x 1kg)" data-rate="1500">2KG Unga Bale (24 × 1kg)</option>
+                <option value="1KG" data-rate="1500">1KG Unga Bale (12 × 2kg)</option>
+                <option value="2KG" data-rate="1500">2KG Unga Bale (24 × 1kg)</option>
               </select>
             </div>
 
@@ -282,8 +282,8 @@
                 name="unga_bale_size"
                 class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-600/20"
               >
-                <option value="Unga Maize (12 x 2kg)" data-rate="1500">1KG Unga Bale (12 × 2kg)</option>
-                <option value="Unga Maize (24 x 1kg)" data-rate="1500">2KG Unga Bale (24 × 1kg)</option>
+                <option value="1KG" data-rate="1500">1KG Unga Bale (12 × 2kg)</option>
+                <option value="2KG" data-rate="1500">2KG Unga Bale (24 × 1kg)</option>
               </select>
             </div>
 
@@ -426,6 +426,7 @@
       }
       const csrftoken = getCookie('csrftoken');
 
+      let stockLoaded = false;
       let storeStock = {
         bales_1kg: 0,
         bales_2kg: 0,
@@ -474,10 +475,10 @@
       const formatKES = (num) => `KES ${new Intl.NumberFormat('en-KE', { minimumFractionDigits: 0, maximumFractionDigits: 2 }).format(num)}`;
 
       function getSelectedBaleSize(selectEl) {
-        const val = String(selectEl.value || '').toUpperCase();
         const text = String(selectEl.options[selectEl.selectedIndex]?.text || '').toUpperCase();
-        if (val.includes('1KG') || text.startsWith('1KG')) return '1KG';
-        if (val.includes('2KG') || text.startsWith('2KG')) return '2KG';
+        const val = String(selectEl.value || '').toUpperCase();
+        if (text.startsWith('1KG') || val === '1KG' || val.includes('1KG')) return '1KG';
+        if (text.startsWith('2KG') || val === '2KG' || val.includes('2KG')) return '2KG';
         return null;
       }
 
@@ -520,6 +521,11 @@
           errorEl.textContent = 'Enter a valid number of bales greater than 0.';
           errorEl.classList.remove('hidden');
           return false;
+        }
+
+        // If stock snapshot could not be loaded, let the backend validate stock authoritatively
+        if (!stockLoaded) {
+          return true;
         }
 
         const availableForSize = getAvailableForSize(baleSize);
@@ -594,9 +600,11 @@
             bales_2kg: b2kg,
             bales_stock: Number.isNaN(bTotal) ? (b1kg + b2kg) : bTotal
           };
+          stockLoaded = true;
           updateStoreKpiDisplay();
         } catch (error) {
           console.error('Error fetching bales stock:', error);
+          stockLoaded = false;
           storeStock = { bales_1kg: 0, bales_2kg: 0, bales_stock: 0 };
           kpiStoreBales.textContent = 'Unavailable';
           kpiBales1kg.textContent = '--';
@@ -667,7 +675,7 @@
         amountInput.value = calculatedMoney;
 
         const payload = {
-          unga_bale_size: productSelect.value,
+          unga_bale_size: baleSize || productSelect.value,
           bale_size: baleSize,
           number_of_bales: requestedBales,
           money_collected: calculatedMoney,
@@ -721,7 +729,7 @@
         creditAmountInput.value = calculatedValue;
 
         const payload = {
-          unga_bale_size: creditProductSelect.value,
+          unga_bale_size: baleSize || creditProductSelect.value,
           bale_size: baleSize,
           number_of_bales: requestedBales,
           total_value: calculatedValue,

@@ -38,38 +38,18 @@ def _get_db_bales_total():
     return int(total or 0)
 
 
-def _deduct_from_db_bales(bales_needed):
-    remaining = bales_needed
-    for bale in UngaBale.objects.select_for_update().order_by("id"):
-        if remaining <= 0:
-            break
-        current = int(bale.number_of_bales or 0)
-        if current <= 0:
-            continue
-        deduct = min(current, remaining)
-        bale.number_of_bales = current - deduct
-        bale.save(update_fields=["number_of_bales"])
-        remaining -= deduct
-    return remaining == 0
-
-
 def _validate_and_reduce_stock(bales_needed):
     if bales_needed <= 0:
         raise ValidationError({"number_of_bales": "Number of bales must be greater than 0."})
 
     available = get_available_bales()
-    if available >= bales_needed and reduce_stock(bales_needed):
-        return
-
-    # Fallback: check UngaBale records directly if service stock was 0 or out of sync
-    db_available = _get_db_bales_total()
-    if db_available <= 0:
+    if available <= 0:
         raise ValidationError({"number_of_bales": "No bales left in store."})
-    if bales_needed > db_available:
+    if bales_needed > available:
         raise ValidationError(
-            {"number_of_bales": f"Only {db_available} bales available in store."}
+            {"number_of_bales": f"Only {available} bales available in store."}
         )
-    if not _deduct_from_db_bales(bales_needed):
+    if not reduce_stock(bales_needed):
         raise ValidationError({"number_of_bales": "Could not reduce bale stock. Try again."})
 
 
@@ -106,16 +86,23 @@ def _matches_bale_size(bale, size_field, target_size):
     if not size_field:
         return True
     raw_val = getattr(bale, size_field, "")
-    cleaned = str(raw_val or "").strip().upper().replace(" ", "")
+    tokens = [
+        part.strip().upper()
+        for part in str(raw_val or "").replace(",", " ").replace("/", " ").split()
+        if part.strip()
+    ]
     if target_size == "1KG":
-        return cleaned in ("1KG", "1KGS") or "1KG" in cleaned
+        return "1KG" in tokens or "1KGS" in tokens
     if target_size == "2KG":
-        return cleaned in ("2KG", "2KGS") or "2KG" in cleaned
+        return "2KG" in tokens or "2KGS" in tokens
     return False
 
 
 def _reduce_sized_bales_in_db(bales_needed, bale_size):
     """Lock matching UngaBale rows, check availability for bale_size, and deduct bales_needed."""
+    if bales_needed <= 0:
+        raise ValidationError({"number_of_bales": "Number of bales must be greater than 0."})
+
     size_field = _get_bale_size_field()
     matching_bales = [
         b for b in UngaBale.objects.select_for_update().order_by("id")
@@ -123,6 +110,10 @@ def _reduce_sized_bales_in_db(bales_needed, bale_size):
     ]
 
     available_for_size = sum(int(b.number_of_bales or 0) for b in matching_bales)
+    if available_for_size <= 0:
+        raise ValidationError(
+            {"number_of_bales": f"No {bale_size} bales left in store."}
+        )
     if available_for_size < bales_needed:
         raise ValidationError(
             {
@@ -285,7 +276,11 @@ class PaidBalesRecordsAPIView(generics.ListCreateAPIView):
         bales_needed = int(serializer.validated_data.get("number_of_bales", 0))
         calculated_money = _calculate_bale_total(bales_needed)
         with transaction.atomic():
-            _validate_and_reduce_stock(bales_needed)
+            if any(k in self.request.data for k in ("bale_size", "unga_bale_size", "bale_type")):
+                bale_size = _extract_bale_size(self.request.data)
+                _reduce_sized_bales_in_db(bales_needed, bale_size)
+            else:
+                _validate_and_reduce_stock(bales_needed)
             serializer.save(money_collected=calculated_money)
 
 
@@ -297,7 +292,11 @@ class RecordsOfUnpaidBalesAPIView(generics.ListCreateAPIView):
         bales_needed = int(serializer.validated_data.get("number_of_bales", 0))
         calculated_value = _calculate_bale_total(bales_needed)
         with transaction.atomic():
-            _validate_and_reduce_stock(bales_needed)
+            if any(k in self.request.data for k in ("bale_size", "unga_bale_size", "bale_type")):
+                bale_size = _extract_bale_size(self.request.data)
+                _reduce_sized_bales_in_db(bales_needed, bale_size)
+            else:
+                _validate_and_reduce_stock(bales_needed)
             instance = serializer.save(total_value=calculated_value)
 
         tx_date = getattr(instance, "date_bought", None) or timezone.localdate()
@@ -458,14 +457,17 @@ class ProcessBaleSalePaymentAPIView(APIView):
 
         try:
             with transaction.atomic():
-                _validate_and_reduce_stock(bales_to_sell)
+                if bale_size:
+                    _reduce_sized_bales_in_db(bales_to_sell, bale_size)
+                else:
+                    _validate_and_reduce_stock(bales_to_sell)
                 serializer = PaidBalesRecordsSerializer(data=paid_record_data)
                 serializer.is_valid(raise_exception=True)
                 record = serializer.save(money_collected=amount_due)
         except ValidationError as exc:
             return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
 
-        remaining = get_available_bales() or _get_db_bales_total()
+        remaining = get_available_bales()
 
         return Response(
             {
