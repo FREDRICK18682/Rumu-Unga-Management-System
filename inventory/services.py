@@ -1,13 +1,13 @@
 from django.db import transaction
+from django.db.models import Sum
 from .models import UngaBale
 
 
 def get_available_bales():
-    inventory = UngaBale.objects.first()
-    return inventory.number_of_bales if inventory else 0
+    total = UngaBale.objects.aggregate(total=Sum("number_of_bales"))["total"]
+    return int(total or 0)
 
 
-# The Function to handle reducing of bales stock when bales are sold
 def reduce_stock(bales_count):
     try:
         bales_to_reduce = int(bales_count)
@@ -15,13 +15,23 @@ def reduce_stock(bales_count):
             return False
 
         with transaction.atomic():
-            inventory = UngaBale.objects.select_for_update().first()
-            if not inventory or inventory.number_of_bales < bales_to_reduce:
+            total = get_available_bales()
+            if total < bales_to_reduce:
                 return False
 
-            inventory.number_of_bales -= bales_to_reduce
-            inventory.save(update_fields=["number_of_bales"])
-            return True
+            remaining = bales_to_reduce
+            for inventory in UngaBale.objects.select_for_update().order_by("id"):
+                if remaining <= 0:
+                    break
+                current = int(inventory.number_of_bales or 0)
+                if current <= 0:
+                    continue
+                deduct = min(current, remaining)
+                inventory.number_of_bales = current - deduct
+                inventory.save(update_fields=["number_of_bales"])
+                remaining -= deduct
+
+            return remaining == 0
     except Exception as e:
         print(f"Error reducing bale stock: {e}")
         return False

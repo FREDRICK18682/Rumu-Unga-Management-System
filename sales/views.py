@@ -1,5 +1,6 @@
 import logging
 from decimal import Decimal
+
 import requests
 from django.conf import settings
 from django.core.cache import cache
@@ -29,7 +30,27 @@ LATEST_INVENTORY_BALE_STOCK_KEY = "latest_inventory_bale_stock"
 
 
 def sale_home(request):
-    return render(request, 'sales/sales.html')
+    return render(request, "sales/sales.html")
+
+
+def _get_db_bales_total():
+    total = UngaBale.objects.aggregate(total=Sum("number_of_bales"))["total"]
+    return int(total or 0)
+
+
+def _deduct_from_db_bales(bales_needed):
+    remaining = bales_needed
+    for bale in UngaBale.objects.select_for_update().order_by("id"):
+        if remaining <= 0:
+            break
+        current = int(bale.number_of_bales or 0)
+        if current <= 0:
+            continue
+        deduct = min(current, remaining)
+        bale.number_of_bales = current - deduct
+        bale.save(update_fields=["number_of_bales"])
+        remaining -= deduct
+    return remaining == 0
 
 
 def _validate_and_reduce_stock(bales_needed):
@@ -37,13 +58,18 @@ def _validate_and_reduce_stock(bales_needed):
         raise ValidationError({"number_of_bales": "Number of bales must be greater than 0."})
 
     available = get_available_bales()
-    if available <= 0:
+    if available >= bales_needed and reduce_stock(bales_needed):
+        return
+
+    # Fallback: check UngaBale records directly if service stock was 0 or out of sync
+    db_available = _get_db_bales_total()
+    if db_available <= 0:
         raise ValidationError({"number_of_bales": "No bales left in store."})
-    if bales_needed > available:
+    if bales_needed > db_available:
         raise ValidationError(
-            {"number_of_bales": f"Only {available} bales available in store."}
+            {"number_of_bales": f"Only {db_available} bales available in store."}
         )
-    if not reduce_stock(bales_needed):
+    if not _deduct_from_db_bales(bales_needed):
         raise ValidationError({"number_of_bales": "Could not reduce bale stock. Try again."})
 
 
@@ -257,9 +283,10 @@ class PaidBalesRecordsAPIView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         bales_needed = int(serializer.validated_data.get("number_of_bales", 0))
-        _validate_and_reduce_stock(bales_needed)
         calculated_money = _calculate_bale_total(bales_needed)
-        serializer.save(money_collected=calculated_money)
+        with transaction.atomic():
+            _validate_and_reduce_stock(bales_needed)
+            serializer.save(money_collected=calculated_money)
 
 
 class RecordsOfUnpaidBalesAPIView(generics.ListCreateAPIView):
@@ -268,9 +295,10 @@ class RecordsOfUnpaidBalesAPIView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         bales_needed = int(serializer.validated_data.get("number_of_bales", 0))
-        _validate_and_reduce_stock(bales_needed)
         calculated_value = _calculate_bale_total(bales_needed)
-        instance = serializer.save(total_value=calculated_value)
+        with transaction.atomic():
+            _validate_and_reduce_stock(bales_needed)
+            instance = serializer.save(total_value=calculated_value)
 
         tx_date = getattr(instance, "date_bought", None) or timezone.localdate()
         extra = {"number_of_bales": instance.number_of_bales}
@@ -288,7 +316,7 @@ class RecordsOfUnpaidBalesAPIView(generics.ListCreateAPIView):
 
 class DailySalesSummeryAPiView(APIView):
     def get(self, request):
-        raw_date = request.query_params.get('date')
+        raw_date = request.query_params.get("date")
         if raw_date:
             parsed = parse_date(raw_date)
             if parsed is None:
@@ -301,31 +329,31 @@ class DailySalesSummeryAPiView(APIView):
             selected_date = timezone.localdate()
 
         paid_summary = PaidBalesRecords.objects.filter(date_bought=selected_date).aggregate(
-            total_bales=Sum('number_of_bales'),
-            total_money=Sum('money_collected')
+            total_bales=Sum("number_of_bales"),
+            total_money=Sum("money_collected"),
         )
 
         unpaid_summary = RecordsOfUnpaidBales.objects.filter(date_bought=selected_date).aggregate(
-            total_bales=Sum('number_of_bales'),
-            total_cost=Sum('total_value')
+            total_bales=Sum("number_of_bales"),
+            total_cost=Sum("total_value"),
         )
 
-        paid_bales = paid_summary['total_bales'] or 0
-        paid_money = paid_summary['total_money'] or Decimal("0.00")
+        paid_bales = paid_summary["total_bales"] or 0
+        paid_money = paid_summary["total_money"] or Decimal("0.00")
 
-        unpaid_bales = unpaid_summary['total_bales'] or 0
-        unpaid_cost = unpaid_summary['total_cost'] or Decimal("0.00")
+        unpaid_bales = unpaid_summary["total_bales"] or 0
+        unpaid_cost = unpaid_summary["total_cost"] or Decimal("0.00")
 
         raw_data = {
-            'date': str(selected_date),
+            "date": str(selected_date),
             "paid_sales": {
                 "bales_sold": paid_bales,
-                "money_collected": str(paid_money)
+                "money_collected": str(paid_money),
             },
             "unpaid_sales": {
                 "bales_unpaid": unpaid_bales,
-                "total_value": str(unpaid_cost)
-            }
+                "total_value": str(unpaid_cost),
+            },
         }
 
         return Response(raw_data, status=status.HTTP_200_OK)
@@ -417,38 +445,6 @@ class ProcessBaleSalePaymentAPIView(APIView):
             except ValidationError as exc:
                 return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
 
-        available_bales = get_available_bales()
-        if available_bales <= 0:
-            return Response(
-                {
-                    "paid": False,
-                    "error": "No bales available in store.",
-                    "available_bales": 0,
-                    "bales_requested": bales_to_sell,
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if bales_to_sell > available_bales:
-            return Response(
-                {
-                    "paid": False,
-                    "error": f"Only {available_bales} bales available in store.",
-                    "available_bales": available_bales,
-                    "bales_requested": bales_to_sell,
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if not reduce_stock(bales_to_sell):
-            return Response(
-                {
-                    "paid": False,
-                    "error": "Could not reduce bale stock. Please try again.",
-                },
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-
         amount_due = _calculate_bale_total(bales_to_sell)
 
         paid_record_data = {
@@ -460,23 +456,27 @@ class ProcessBaleSalePaymentAPIView(APIView):
         if bale_size and hasattr(PaidBalesRecords, "bale_size"):
             paid_record_data["bale_size"] = bale_size
 
-        serializer = PaidBalesRecordsSerializer(data=paid_record_data)
-        if serializer.is_valid():
-            record = serializer.save(money_collected=amount_due)
-            record_id = record.id
-        else:
-            record_id = None
+        try:
+            with transaction.atomic():
+                _validate_and_reduce_stock(bales_to_sell)
+                serializer = PaidBalesRecordsSerializer(data=paid_record_data)
+                serializer.is_valid(raise_exception=True)
+                record = serializer.save(money_collected=amount_due)
+        except ValidationError as exc:
+            return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
+
+        remaining = get_available_bales() or _get_db_bales_total()
 
         return Response(
             {
                 "paid": True,
                 "message": "Payment processed successfully.",
-                "record_id": record_id,
+                "record_id": record.id,
                 "bales_sold": bales_to_sell,
                 "bale_size": bale_size,
                 "unit_price": str(BALE_PRICE),
                 "amount_paid": str(amount_due),
-                "remaining_bales": get_available_bales(),
+                "remaining_bales": remaining,
             },
             status=status.HTTP_201_CREATED,
         )
