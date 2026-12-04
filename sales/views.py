@@ -192,7 +192,11 @@ class SendUnpaidBalesCreditAPIView(APIView):
 
             tx_date = getattr(record, "date_bought", None) or timezone.localdate()
             external_id = f"bales-sales-{record.id}"
-            extra = {"number_of_bales": bales_count}
+            extra = {
+                "number_of_bales": bales_count,
+                "customer_name": getattr(record, "customer_name", "") or "",
+                "phone_number": getattr(record, "phone_number", "") or "",
+            }
             bale_size = getattr(record, "bale_size", None) or request.data.get("bale_size")
             if bale_size:
                 extra["bale_size"] = bale_size
@@ -262,6 +266,8 @@ class SendUnpaidBalesCreditAPIView(APIView):
                 "source_type": "bales",
                 "status": "Credit",
                 "total_amount": str(total_amount),
+                "customer_name": extra.get("customer_name", ""),
+                "phone_number": extra.get("phone_number", ""),
                 "credit_app_response": detail,
             },
             status=status.HTTP_200_OK,
@@ -289,6 +295,13 @@ class RecordsOfUnpaidBalesAPIView(generics.ListCreateAPIView):
     serializer_class = RecordsOfUnpaidBalesSerializer
 
     def perform_create(self, serializer):
+        customer_name = str(self.request.data.get("customer_name") or "").strip()
+        phone_number = str(self.request.data.get("phone_number") or "").strip()
+        if not customer_name:
+            raise ValidationError({"customer_name": ["Customer name is required."]})
+        if not phone_number:
+            raise ValidationError({"phone_number": ["Phone number is required."]})
+
         bales_needed = int(serializer.validated_data.get("number_of_bales", 0))
         calculated_value = _calculate_bale_total(bales_needed)
         with transaction.atomic():
@@ -297,10 +310,18 @@ class RecordsOfUnpaidBalesAPIView(generics.ListCreateAPIView):
                 _reduce_sized_bales_in_db(bales_needed, bale_size)
             else:
                 _validate_and_reduce_stock(bales_needed)
-            instance = serializer.save(total_value=calculated_value)
+            instance = serializer.save(
+                customer_name=customer_name,
+                phone_number=phone_number,
+                total_value=calculated_value,
+            )
 
         tx_date = getattr(instance, "date_bought", None) or timezone.localdate()
-        extra = {"number_of_bales": instance.number_of_bales}
+        extra = {
+            "number_of_bales": instance.number_of_bales,
+            "customer_name": instance.customer_name,
+            "phone_number": instance.phone_number,
+        }
         bale_size = getattr(instance, "bale_size", None) or self.request.data.get("bale_size")
         if bale_size:
             extra["bale_size"] = bale_size
@@ -513,6 +534,20 @@ class ProcessSizedBaleSaleAPIView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
+        customer_name = str(request.data.get("customer_name") or "").strip()
+        phone_number = str(request.data.get("phone_number") or "").strip()
+        if sale_type != "paid":
+            if not customer_name:
+                return Response(
+                    {"customer_name": ["Customer name is required for unpaid bales."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if not phone_number:
+                return Response(
+                    {"phone_number": ["Phone number is required for unpaid bales."]},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         total_amount = _calculate_bale_total(bales_needed)
         tx_date = request.data.get("date_bought") or timezone.localdate()
 
@@ -537,16 +572,27 @@ class ProcessSizedBaleSaleAPIView(APIView):
                     serializer.is_valid(raise_exception=True)
                     sale_record = serializer.save(money_collected=total_amount)
                 else:
+                    record_payload["customer_name"] = customer_name
+                    record_payload["phone_number"] = phone_number
                     record_payload["total_value"] = total_amount
                     serializer = RecordsOfUnpaidBalesSerializer(data=record_payload)
                     serializer.is_valid(raise_exception=True)
-                    sale_record = serializer.save(total_value=total_amount)
+                    sale_record = serializer.save(
+                        customer_name=customer_name,
+                        phone_number=phone_number,
+                        total_value=total_amount,
+                    )
 
         except ValidationError as exc:
             return Response(exc.detail, status=status.HTTP_400_BAD_REQUEST)
 
         if sale_type != "paid":
-            extra = {"number_of_bales": sale_record.number_of_bales, "bale_size": bale_size}
+            extra = {
+                "number_of_bales": sale_record.number_of_bales,
+                "bale_size": bale_size,
+                "customer_name": sale_record.customer_name,
+                "phone_number": sale_record.phone_number,
+            }
             _post_bales_credit(
                 external_id=f"bales-sales-{sale_record.id}",
                 total_amount=sale_record.total_value,
@@ -561,6 +607,8 @@ class ProcessSizedBaleSaleAPIView(APIView):
                 "record_id": sale_record.id,
                 "bale_size": bale_size,
                 "bales_sold": bales_needed,
+                "customer_name": getattr(sale_record, "customer_name", None),
+                "phone_number": getattr(sale_record, "phone_number", None),
                 "remaining_bales_for_size": remaining_for_size,
                 "total_amount": str(total_amount),
             },

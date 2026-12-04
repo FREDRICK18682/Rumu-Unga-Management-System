@@ -1,8 +1,7 @@
+from decimal import Decimal
 from django.db import models
 from django.utils import timezone
-from decimal import Decimal
 
-# Create your models here.
 
 class Credit(models.Model):
     class Status(models.TextChoices):
@@ -11,8 +10,10 @@ class Credit(models.Model):
         CLEARED = "cleared", "Cleared"
 
     external_id = models.CharField(max_length=120, unique=True, null=True, blank=True)
+    customer_name = models.CharField(max_length=120, blank=True, default="")
+    phone_number = models.CharField(max_length=25, blank=True, default="")
     source = models.CharField(max_length=120)
-    source_type = models.CharField(max_length=30, blank=True)  # "local" or "school"
+    source_type = models.CharField(max_length=30, blank=True)  # "local", "school", or "bales"
     kgs = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     unga_grade = models.CharField(max_length=50, null=True, blank=True)
     date = models.DateField(null=True, blank=True)
@@ -40,7 +41,8 @@ class Credit(models.Model):
         super().save(*args, **kwargs)
 
     def __str__(self):
-        return f"{self.source} - Balance: {self.balance}"
+        customer_label = f"{self.customer_name} - " if self.customer_name else ""
+        return f"{customer_label}{self.source} - Balance: {self.balance}"
 
 
 class ClearedCredit(models.Model):
@@ -51,11 +53,22 @@ class ClearedCredit(models.Model):
         null=True,
         blank=True,
     )
+    customer_name = models.CharField(max_length=120, blank=True, default="")
+    phone_number = models.CharField(max_length=25, blank=True, default="")
     sources = models.CharField(max_length=120)
     original_amount = models.DecimalField(max_digits=12, decimal_places=2)
     paid_amount = models.DecimalField(max_digits=12, decimal_places=2)
     remain_amount = models.DecimalField(max_digits=12, decimal_places=2)
     date = models.DateField(default=timezone.localdate)
 
+    def save(self, *args, **kwargs):
+        if self.credit_id:
+            if not self.customer_name:
+                self.customer_name = self.credit.customer_name or ""
+            if not self.phone_number:
+                self.phone_number = self.credit.phone_number or ""
+        super().save(*args, **kwargs)
+
     def __str__(self):
-        return f"{self.sources} - Paid {self.paid_amount} on {self.date}"
+        customer_label = f"{self.customer_name} - " if self.customer_name else ""
+        return f"{customer_label}{self.sources} - Paid {self.paid_amount} on {self.date}"    

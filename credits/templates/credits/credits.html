@@ -158,6 +158,12 @@
       filter: brightness(1.08);
     }
 
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
     .btn-ghost {
       background: rgba(255, 255, 255, 0.16);
       border: 1px solid rgba(255, 255, 255, 0.3);
@@ -495,35 +501,39 @@
 
     <section class="filter-bar">
       <div class="filter-controls">
-        <select id="filter-source" onchange="renderCreditTable()">
+        <select id="filter-source" onchange="renderAllTables()">
           <option value="ALL">All Sources (Milling &amp; Sales)</option>
           <option value="Local Milling">Local Milling</option>
           <option value="School Milling">School Milling</option>
           <option value="Bales Sales">Bales Sales</option>
         </select>
 
-        <select id="filter-status" onchange="renderCreditTable()">
+        <select id="filter-status" onchange="renderAllTables()">
+          <option value="ALL">All Statuses</option>
           <option value="UNPAID">Unpaid &amp; Partial Only</option>
-          <option value="Credit">Full Credit Only</option>
+          <option value="Credit">Credit Only</option>
           <option value="Partial Credit">Partial Credit Only</option>
-          <option value="ALL">Include Cleared (Paid)</option>
+          <option value="Paid">Cleared (Paid) Only</option>
         </select>
 
-        <input type="date" id="filter-date" onchange="renderCreditTable()" title="Filter by credit date" />
+        <input type="date" id="filter-date" onchange="renderAllTables()" title="Filter by credit date" />
       </div>
 
       <div class="filter-controls">
-        <input type="text" id="filter-search" placeholder="Search source, date, or status..." oninput="renderCreditTable()" />
+        <input type="text" id="filter-search" placeholder="Search name, phone, source, date..." oninput="renderAllTables()" />
       </div>
     </section>
 
+    <!-- Table 1: Received Credits -->
     <section class="table-card">
-      <h3>Pending Credit Accounts</h3>
+      <h3>Received Credits</h3>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Date</th>
+              <th>Customer Name</th>
+              <th>Phone Number</th>
               <th>Source</th>
               <th>Original Total</th>
               <th>Paid So Far</th>
@@ -532,10 +542,10 @@
               <th>Clear Credit</th>
             </tr>
           </thead>
-          <tbody id="credit-table-body">
+          <tbody id="received-credit-table-body">
             <tr>
-              <td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">
-                Loading credit records...
+              <td colspan="9" style="text-align:center; color:var(--text-muted); padding:24px;">
+                Loading received credit records...
               </td>
             </tr>
           </tbody>
@@ -543,23 +553,55 @@
       </div>
     </section>
 
+    <!-- Table 2: Partially Cleared Credit -->
     <section class="table-card">
-      <h3>Recent Cleared</h3>
+      <h3>Partially Cleared Credit</h3>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Date</th>
+              <th>Customer Name</th>
+              <th>Phone Number</th>
+              <th>Source</th>
+              <th>Original Total</th>
+              <th>Paid So Far</th>
+              <th>Balance Due</th>
+              <th>Status</th>
+              <th>Clear Credit</th>
+            </tr>
+          </thead>
+          <tbody id="partial-credit-table-body">
+            <tr>
+              <td colspan="9" style="text-align:center; color:var(--text-muted); padding:18px;">
+                No partially cleared credit records yet.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Table 3: Cleared Credit -->
+    <section class="table-card">
+      <h3>Cleared Credit</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Customer Name</th>
+              <th>Phone Number</th>
               <th>Source</th>
               <th>Status</th>
               <th>Amount Paid</th>
               <th>Remaining Balance</th>
             </tr>
           </thead>
-          <tbody id="clearance-log-body">
+          <tbody id="cleared-credit-table-body">
             <tr>
-              <td colspan="5" style="text-align:center; color:var(--text-muted); padding:18px;">
-                No payments recorded yet.
+              <td colspan="7" style="text-align:center; color:var(--text-muted); padding:18px;">
+                No cleared credit records yet.
               </td>
             </tr>
           </tbody>
@@ -578,6 +620,8 @@
 
       <div class="modal-summary">
         <div><strong>Date:</strong> <span id="modal-date"></span></div>
+        <div><strong>Customer Name:</strong> <span id="modal-customer-name"></span></div>
+        <div><strong>Phone Number:</strong> <span id="modal-phone-number"></span></div>
         <div><strong>Source:</strong> <span id="modal-account"></span></div>
         <div><strong>Original Amount:</strong> <span id="modal-original"></span></div>
         <div><strong>Current Balance Due:</strong> <span id="modal-balance" style="color:var(--accent-red); font-weight:700;"></span></div>
@@ -631,51 +675,42 @@
     const API_ENDPOINTS = {
       creditList: "/credits/api/credits/",
       settleCredit: "/credits/api/credits/",
+      clearedList: "/credits/api/cleared/",
     };
 
     let creditRecords = [];
     let activeRecordId = null;
-    const clearanceLogs = [];
+    let clearanceLogs = [];
 
     function getTodayISO() {
       return new Date().toISOString().slice(0, 10);
+    }
+
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== "") {
+        const cookies = document.cookie.split(";");
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === name + "=") {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
     }
 
     function formatKSH(val) {
       return `KSH ${Number(val || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
     }
 
-    function normalizeStatusLabel(rawStatus, balance) {
-      const cleaned = String(rawStatus || "").trim().toLowerCase();
-      if (cleaned === "cleared" || cleaned === "paid" || balance <= 0) {
-        return "Paid";
-      }
-      if (cleaned === "partial" || cleaned === "partial credit") {
-        return "Partial Credit";
-      }
-      return "Credit";
-    }
-
-    function normalizeRecord(item) {
-      const totalAmount = Number(item.original_amount ?? item.total_amount ?? 0);
-      const amountPaid = Number(item.paid_amount ?? item.amount_paid ?? 0);
-      const balance =
-        item.balance !== undefined && item.balance !== null
-          ? Math.max(0, Number(item.balance))
-          : Math.max(0, Number((totalAmount - amountPaid).toFixed(2)));
-
-      return {
-        id: item.id,
-        date: item.date || item.transaction_date || "",
-        source: item.source || "Unknown",
-        source_type: item.source_type || "",
-        kgs: item.kgs ?? null,
-        unga_grade: item.unga_grade ?? null,
-        total_amount: totalAmount,
-        amount_paid: amountPaid,
-        balance: balance,
-        status: normalizeStatusLabel(item.status, balance),
-      };
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function getBalance(record) {
@@ -683,6 +718,121 @@
         return Math.max(0, Number(record.balance));
       }
       return Math.max(0, Number((record.total_amount - record.amount_paid).toFixed(2)));
+    }
+
+    function normalizeStatusLabel(rawStatus, balance, amountPaid = 0) {
+      const cleaned = String(rawStatus || "").trim().toLowerCase();
+      if (cleaned === "cleared" || cleaned === "paid" || balance <= 0) {
+        return "Paid";
+      }
+      if (cleaned === "partial" || cleaned === "partial credit" || Number(amountPaid) > 0) {
+        return "Partial Credit";
+      }
+      return "Credit";
+    }
+
+    function resolveDisplayName(item, source, sourceType) {
+      const explicitName = String(
+        item.customer_name ??
+          item.name ??
+          item.customer ??
+          item.person_name ??
+          item.contact_name ??
+          ""
+      ).trim();
+
+      const schoolName = String(
+        item.name_of_school ?? item.school_name ?? item.school ?? ""
+      ).trim();
+
+      const isSchool =
+        String(sourceType || "").toLowerCase() === "school" ||
+        String(source || "").toLowerCase().includes("school");
+
+      if (isSchool) {
+        return explicitName || schoolName || "School Account";
+      }
+      return explicitName || schoolName || "-";
+    }
+
+    function resolvePhoneNumber(item) {
+      return String(
+        item.phone_number ??
+          item.phone ??
+          item.customer_phone ??
+          item.school_phone ??
+          item.contact_phone ??
+          item.mobile ??
+          ""
+      ).trim();
+    }
+
+    function normalizeRecord(item) {
+      const totalAmount = Number(item.original_amount ?? item.total_amount ?? 0);
+      const amountPaid = Number(item.paid_amount ?? item.amount_paid ?? 0);
+      const rawRemain = item.remain_amount ?? item.remaining_amount ?? item.balance;
+      const balance =
+        rawRemain !== undefined && rawRemain !== null
+          ? Math.max(0, Number(rawRemain))
+          : Math.max(0, Number((totalAmount - amountPaid).toFixed(2)));
+
+      const source = item.source || item.sources || "Unknown";
+      const sourceType = item.source_type || "";
+      const schoolName = String(
+        item.name_of_school ?? item.school_name ?? item.school ?? ""
+      ).trim();
+      const customerName = resolveDisplayName(item, source, sourceType);
+      const phoneNumber = resolvePhoneNumber(item);
+
+      return {
+        id: item.id,
+        date: item.date || item.transaction_date || item.date_milled || item.date_bought || "",
+        customer_name: customerName,
+        name_of_school: schoolName,
+        phone_number: phoneNumber,
+        source: source,
+        source_type: sourceType,
+        kgs: item.kgs ?? null,
+        unga_grade: item.unga_grade ?? null,
+        total_amount: totalAmount,
+        amount_paid: amountPaid,
+        balance: balance,
+        status: normalizeStatusLabel(item.status, balance, amountPaid),
+      };
+    }
+
+    function normalizeClearanceLog(item, fallbackRecord = null) {
+      const source = item.sources || item.source || fallbackRecord?.source || "Unknown";
+      const sourceType = item.source_type || fallbackRecord?.source_type || "";
+      const merged = {
+        ...item,
+        name_of_school: item.name_of_school ?? fallbackRecord?.name_of_school ?? "",
+      };
+      const resolvedName = resolveDisplayName(merged, source, sourceType);
+      const customerName =
+        resolvedName !== "-" ? resolvedName : fallbackRecord?.customer_name || "-";
+      const phoneNumber =
+        resolvePhoneNumber(item) || fallbackRecord?.phone_number || "-";
+      const remaining = Number(
+        item.remain_amount ?? item.remaining_amount ?? item.remaining_balance ?? item.balance ?? fallbackRecord?.balance ?? 0
+      );
+      const paidAmt = Number(item.paid_amount ?? item.cleared_amount ?? item.amount ?? 0);
+      const statusLabel = normalizeStatusLabel(
+        item.status ?? (remaining <= 0 ? "Paid" : "Partial Credit"),
+        remaining,
+        paidAmt
+      );
+
+      return {
+        credit_id: item.credit_id ?? item.credit ?? fallbackRecord?.id ?? null,
+        date: item.date || item.payment_date || getTodayISO(),
+        customer_name: customerName,
+        phone_number: phoneNumber,
+        source: source,
+        status: statusLabel,
+        amount: paidAmt,
+        remaining: Math.max(0, remaining),
+      };
     }
 
     function renderBadge(status) {
@@ -731,9 +881,33 @@
       document.getElementById("sum-bales-sales-credit").textContent = formatKSH(balesSalesCredit);
     }
 
+    async function loadClearedFromAPI() {
+      if (!API_ENDPOINTS.clearedList) return;
+      try {
+        const res = await fetch(API_ENDPOINTS.clearedList, {
+          headers: { Accept: "application/json" },
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const rows = Array.isArray(data)
+          ? data
+          : (data.cleared_credits || data.cleared || data.results || []);
+        if (rows.length) {
+          clearanceLogs = rows.map((row) => normalizeClearanceLog(row));
+        }
+      } catch (err) {
+        console.debug("Optional cleared endpoint not available:", err);
+      }
+    }
+
     async function loadCreditsFromAPI() {
-      const tbody = document.getElementById("credit-table-body");
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">Loading credit records...</td></tr>`;
+      const receivedBody = document.getElementById("received-credit-table-body");
+      const partialBody = document.getElementById("partial-credit-table-body");
+      const clearedBody = document.getElementById("cleared-credit-table-body");
+
+      receivedBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:24px;">Loading received credit records...</td></tr>`;
+      partialBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:18px;">Loading partially cleared credit records...</td></tr>`;
+      clearedBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:18px;">Loading cleared credit records...</td></tr>`;
 
       try {
         const response = await fetch(API_ENDPOINTS.creditList, {
@@ -745,62 +919,151 @@
         const data = await response.json();
         const rows = Array.isArray(data) ? data : (data.credits || data.results || []);
         creditRecords = rows.map(normalizeRecord);
-        renderCreditTable();
+
+        if (Array.isArray(data.cleared_credits) && data.cleared_credits.length) {
+          clearanceLogs = data.cleared_credits.map((row) => normalizeClearanceLog(row));
+        } else {
+          await loadClearedFromAPI();
+        }
+
+        renderAllTables();
       } catch (err) {
         console.error("Failed to fetch credits:", err);
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--accent-red); padding:24px;">Could not load credit records from ${API_ENDPOINTS.creditList}.</td></tr>`;
+        receivedBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--accent-red); padding:24px;">Could not load credit records from ${API_ENDPOINTS.creditList}.</td></tr>`;
+        partialBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:18px;">No partially cleared credit records.</td></tr>`;
+        clearedBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:18px;">No cleared credit records.</td></tr>`;
         updateSummaryCards();
       }
     }
 
-    function renderCreditTable() {
+    function matchesCommonFilters(record, sourceFilter, dateFilter, searchTerm) {
+      if (sourceFilter !== "ALL" && record.source !== sourceFilter) return false;
+      if (dateFilter && record.date !== dateFilter) return false;
+      if (searchTerm) {
+        const hay = `${record.date} ${record.customer_name} ${record.phone_number} ${record.source} ${record.status}`.toLowerCase();
+        if (!hay.includes(searchTerm)) return false;
+      }
+      return true;
+    }
+
+    function renderAccountRow(r) {
+      const bal = getBalance(r);
+      const isCleared = bal <= 0;
+      return `
+        <tr>
+          <td>${escapeHTML(r.date || "-")}</td>
+          <td><strong>${escapeHTML(r.customer_name || "-")}</strong></td>
+          <td>${escapeHTML(r.phone_number || "-")}</td>
+          <td><strong>${escapeHTML(r.source)}</strong></td>
+          <td>${formatKSH(r.total_amount)}</td>
+          <td>${formatKSH(r.amount_paid)}</td>
+          <td class="${isCleared ? "" : "amount-due"}">${formatKSH(bal)}</td>
+          <td>${renderBadge(r.status)}</td>
+          <td>
+            <button type="button" class="btn btn-green btn-sm" ${isCleared ? "disabled" : ""} onclick="openClearModal(${r.id})">
+              Clear
+            </button>
+          </td>
+        </tr>
+      `;
+    }
+
+    function renderAllTables() {
       const sourceFilter = document.getElementById("filter-source").value;
       const statusFilter = document.getElementById("filter-status").value;
       const dateFilter = document.getElementById("filter-date").value;
       const searchTerm = document.getElementById("filter-search").value.trim().toLowerCase();
 
-      const filtered = creditRecords.filter((r) => {
+      const baseFiltered = creditRecords.filter((r) =>
+        matchesCommonFilters(r, sourceFilter, dateFilter, searchTerm)
+      );
+
+      // 1. Received Credits table
+      const receivedRows = baseFiltered.filter((r) => {
         const bal = getBalance(r);
-        if (sourceFilter !== "ALL" && r.source !== sourceFilter) return false;
-        if (statusFilter === "UNPAID" && bal <= 0) return false;
-        if (statusFilter === "Credit" && r.status !== "Credit") return false;
-        if (statusFilter === "Partial Credit" && r.status !== "Partial Credit") return false;
-        if (dateFilter && r.date !== dateFilter) return false;
-        if (searchTerm) {
-          const hay = `${r.date} ${r.source} ${r.status}`.toLowerCase();
-          if (!hay.includes(searchTerm)) return false;
-        }
+        if (statusFilter === "UNPAID") return bal > 0;
+        if (statusFilter === "Credit") return r.status === "Credit";
+        if (statusFilter === "Partial Credit") return r.status === "Partial Credit";
+        if (statusFilter === "Paid") return bal <= 0;
         return true;
       });
 
-      const tbody = document.getElementById("credit-table-body");
-      if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">No matching credit records found.</td></tr>`;
-        updateSummaryCards();
-        return;
+      const receivedBody = document.getElementById("received-credit-table-body");
+      if (!receivedRows.length) {
+        receivedBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:24px;">No matching received credit records found.</td></tr>`;
+      } else {
+        receivedBody.innerHTML = receivedRows.map(renderAccountRow).join("");
       }
 
-      tbody.innerHTML = filtered
-        .map((r) => {
-          const bal = getBalance(r);
-          const isCleared = bal <= 0;
-          return `
-            <tr>
-              <td>${r.date || "-"}</td>
-              <td><strong>${r.source}</strong></td>
-              <td>${formatKSH(r.total_amount)}</td>
-              <td>${formatKSH(r.amount_paid)}</td>
-              <td class="${isCleared ? "" : "amount-due"}">${formatKSH(bal)}</td>
-              <td>${renderBadge(r.status)}</td>
-              <td>
-                <button type="button" class="btn btn-green btn-sm" ${isCleared ? "disabled" : ""} onclick="openClearModal(${r.id})">
-                  Clear
-                </button>
-              </td>
-            </tr>
-          `;
+      // 2. Partially Cleared Credit table
+      const partialRows = baseFiltered.filter((r) => {
+        const bal = getBalance(r);
+        const paid = Number(r.amount_paid || 0);
+        const isPartial = bal > 0 && (paid > 0 || r.status === "Partial Credit");
+        if (!isPartial) return false;
+        if (statusFilter === "Credit") return false;
+        if (statusFilter === "Paid") return false;
+        return true;
+      });
+
+      const partialBody = document.getElementById("partial-credit-table-body");
+      if (!partialRows.length) {
+        partialBody.innerHTML = `<tr><td colspan="9" style="text-align:center; color:var(--text-muted); padding:18px;">No partially cleared credit records found.</td></tr>`;
+      } else {
+        partialBody.innerHTML = partialRows.map(renderAccountRow).join("");
+      }
+
+      // 3. Cleared Credit table (combines clearance logs + fully cleared credit records)
+      const clearedFromLogs = clearanceLogs.filter((entry) => {
+        if (!matchesCommonFilters(entry, sourceFilter, dateFilter, searchTerm)) return false;
+        if (statusFilter === "UNPAID" || statusFilter === "Credit") return false;
+        if (statusFilter === "Partial Credit") return entry.status === "Partial Credit";
+        return entry.remaining <= 0 || entry.status === "Paid";
+      });
+
+      const loggedCreditIds = new Set(
+        clearedFromLogs.map((entry) => entry.credit_id).filter((id) => id !== null && id !== undefined)
+      );
+
+      const fullyClearedRecords = baseFiltered
+        .filter((r) => {
+          if (getBalance(r) > 0 || loggedCreditIds.has(r.id)) return false;
+          if (statusFilter === "UNPAID" || statusFilter === "Credit" || statusFilter === "Partial Credit") {
+            return false;
+          }
+          return true;
         })
-        .join("");
+        .map((r) => ({
+          date: r.date || "-",
+          customer_name: r.customer_name || "-",
+          phone_number: r.phone_number || "-",
+          source: r.source,
+          status: "Paid",
+          amount: Number(r.amount_paid || r.total_amount || 0),
+          remaining: 0,
+        }));
+
+      const clearedRows = [...clearedFromLogs, ...fullyClearedRecords];
+      const clearedBody = document.getElementById("cleared-credit-table-body");
+      if (!clearedRows.length) {
+        clearedBody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:18px;">No cleared credit records found.</td></tr>`;
+      } else {
+        clearedBody.innerHTML = clearedRows
+          .map(
+            (entry) => `
+            <tr>
+              <td>${escapeHTML(entry.date)}</td>
+              <td><strong>${escapeHTML(entry.customer_name || "-")}</strong></td>
+              <td>${escapeHTML(entry.phone_number || "-")}</td>
+              <td><strong>${escapeHTML(entry.source)}</strong></td>
+              <td>${renderBadge(entry.status)}</td>
+              <td><strong>${formatKSH(entry.amount)}</strong></td>
+              <td>${formatKSH(entry.remaining)}</td>
+            </tr>
+          `
+          )
+          .join("");
+      }
 
       updateSummaryCards();
     }
@@ -813,6 +1076,8 @@
       const balance = getBalance(record);
 
       document.getElementById("modal-date").textContent = record.date || "-";
+      document.getElementById("modal-customer-name").textContent = record.customer_name || "-";
+      document.getElementById("modal-phone-number").textContent = record.phone_number || "-";
       document.getElementById("modal-account").textContent = record.source;
       document.getElementById("modal-original").textContent = formatKSH(record.total_amount);
       document.getElementById("modal-balance").textContent = formatKSH(balance);
@@ -863,23 +1128,30 @@
       document.getElementById("modal-remaining-preview").textContent = formatKSH(remaining);
     }
 
-    function renderClearanceLog() {
-      const logBody = document.getElementById("clearance-log-body");
-      if (!clearanceLogs.length) return;
+    async function clearCreditOnAPI(record, { amount, paymentDate, paymentMethod, mode }) {
+      const url = `${API_ENDPOINTS.settleCredit.replace(/\/+$/, "")}/${record.id}/pay/`;
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "X-CSRFToken": getCookie("csrftoken") || "",
+        },
+        body: JSON.stringify({
+          amount: amount,
+          payment_date: paymentDate,
+          payment_method: paymentMethod,
+          mode: mode,
+          customer_name: record.customer_name,
+          phone_number: record.phone_number,
+        }),
+      });
 
-      logBody.innerHTML = clearanceLogs
-        .map(
-          (entry) => `
-          <tr>
-            <td>${entry.date}</td>
-            <td><strong>${entry.source}</strong></td>
-            <td>${renderBadge(entry.status)}</td>
-            <td><strong>${formatKSH(entry.amount)}</strong></td>
-            <td>${formatKSH(entry.remaining)}</td>
-          </tr>
-        `
-        )
-        .join("");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
     }
 
     async function submitCreditPayment(event) {
@@ -903,48 +1175,59 @@
 
       if (API_ENDPOINTS.settleCredit) {
         try {
-          const res = await fetch(`${API_ENDPOINTS.settleCredit}${record.id}/pay/`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Accept: "application/json",
-            },
-            body: JSON.stringify({
-              amount: payAmt,
-              payment_date: paymentDate,
-              payment_method: paymentMethod,
-              mode: mode,
-            }),
+          const updated = await clearCreditOnAPI(record, {
+            amount: payAmt,
+            paymentDate,
+            paymentMethod,
+            mode,
           });
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || `HTTP ${res.status}`);
-          }
-          const updated = await res.json();
+
+          const resolvedName = resolveDisplayName(
+            { ...updated, name_of_school: updated.name_of_school ?? record.name_of_school },
+            updated.source || record.source,
+            updated.source_type || record.source_type
+          );
+          record.customer_name =
+            resolvedName !== "-" ? resolvedName : record.customer_name || "";
+          record.phone_number = resolvePhoneNumber(updated) || record.phone_number || "";
           record.amount_paid = Number(updated.paid_amount ?? record.amount_paid + payAmt);
-          record.balance = Number(updated.balance ?? Math.max(0, balance - payAmt));
-          record.status = normalizeStatusLabel(updated.status, record.balance);
+
+          const serverRemain = updated.remain_amount ?? updated.remaining_amount ?? updated.balance;
+          record.balance =
+            serverRemain !== undefined && serverRemain !== null
+              ? Math.max(0, Number(serverRemain))
+              : Math.max(0, Number((balance - payAmt).toFixed(2)));
+
+          record.status = normalizeStatusLabel(updated.status, record.balance, record.amount_paid);
         } catch (err) {
-          alert(`Failed to save payment: ${err.message}`);
+          alert(`Failed to clear credit: ${err.message}`);
           return;
         }
       } else {
         record.amount_paid = Number((record.amount_paid + payAmt).toFixed(2));
         record.balance = Math.max(0, Number((balance - payAmt).toFixed(2)));
-        record.status = normalizeStatusLabel(record.balance <= 0 ? "Paid" : "Partial Credit", record.balance);
+        record.status = normalizeStatusLabel(
+          record.balance <= 0 ? "Paid" : "Partial Credit",
+          record.balance,
+          record.amount_paid
+        );
       }
 
-      clearanceLogs.unshift({
-        date: paymentDate,
-        source: record.source,
-        status: record.status,
-        amount: payAmt,
-        remaining: record.balance,
-      });
+      if (record.balance <= 0) {
+        clearanceLogs.unshift({
+          credit_id: record.id,
+          date: paymentDate,
+          customer_name: record.customer_name || "-",
+          phone_number: record.phone_number || "-",
+          source: record.source,
+          status: "Paid",
+          amount: payAmt,
+          remaining: 0,
+        });
+      }
 
       closeClearModal();
-      renderCreditTable();
-      renderClearanceLog();
+      renderAllTables();
     }
 
     document.getElementById("header-date").textContent = getTodayISO();

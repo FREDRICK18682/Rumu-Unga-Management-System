@@ -274,6 +274,38 @@
 
         <form id="credit-form" class="p-6 space-y-4">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Customer Name -->
+            <div>
+              <label for="credit-customer-name" class="block text-sm font-medium text-slate-700 mb-1">
+                Customer Name <span class="text-rose-600">*</span>
+              </label>
+              <input
+                type="text"
+                id="credit-customer-name"
+                name="customer_name"
+                required
+                placeholder="e.g., Jane Mwangi"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-600/20"
+              />
+            </div>
+
+            <!-- Customer Phone Number -->
+            <div>
+              <label for="credit-customer-phone" class="block text-sm font-medium text-slate-700 mb-1">
+                Phone Number <span class="text-rose-600">*</span>
+              </label>
+              <input
+                type="tel"
+                id="credit-customer-phone"
+                name="phone_number"
+                required
+                placeholder="e.g., 0712 345 678"
+                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-rose-600 focus:outline-none focus:ring-2 focus:ring-rose-600/20 tabular-nums"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <!-- Product Type -->
             <div>
               <label for="credit-product-type" class="block text-sm font-medium text-slate-700 mb-1">Unga Bales Size</label>
@@ -452,6 +484,8 @@
       const formError = document.getElementById('form-error');
 
       const creditForm = document.getElementById('credit-form');
+      const creditCustomerNameInput = document.getElementById('credit-customer-name');
+      const creditCustomerPhoneInput = document.getElementById('credit-customer-phone');
       const creditProductSelect = document.getElementById('credit-product-type');
       const creditDateBoughtInput = document.getElementById('credit-date-bought');
       const creditBalesInput = document.getElementById('credit-bales-sold');
@@ -719,6 +753,23 @@
         e.preventDefault();
         creditFormError.classList.add('hidden');
 
+        const customerName = creditCustomerNameInput.value.trim();
+        const phoneNumber = creditCustomerPhoneInput.value.trim();
+
+        if (!customerName) {
+          creditFormError.textContent = 'Please enter the customer name.';
+          creditFormError.classList.remove('hidden');
+          creditCustomerNameInput.focus();
+          return;
+        }
+
+        if (!phoneNumber) {
+          creditFormError.textContent = 'Please enter the customer phone number.';
+          creditFormError.classList.remove('hidden');
+          creditCustomerPhoneInput.focus();
+          return;
+        }
+
         const requestedBales = parseInt(creditBalesInput.value, 10);
         const baleSize = getSelectedBaleSize(creditProductSelect);
         if (!hasEnoughBales(requestedBales, baleSize, creditFormError)) {
@@ -729,6 +780,8 @@
         creditAmountInput.value = calculatedValue;
 
         const payload = {
+          customer_name: customerName,
+          phone_number: phoneNumber,
           unga_bale_size: baleSize || creditProductSelect.value,
           bale_size: baleSize,
           number_of_bales: requestedBales,
@@ -755,12 +808,12 @@
           dateFilterInput.value = data.date_bought;
           refreshDashboard();
           fetchBalesStock();
-          showToast(`Recorded ${data.number_of_bales} unpaid credit bales (${formatKES(calculatedValue)})!`);
+          showToast(`Recorded ${data.number_of_bales} unpaid credit bales for ${customerName}!`);
 
           creditForm.reset();
           creditDateBoughtInput.value = todayISO;
           updateCreditSuggestedAmount();
-          creditBalesInput.focus();
+          creditCustomerNameInput.focus();
         } catch (err) {
           console.error(err);
           creditFormError.textContent = err.message || 'Error saving credit record to database. Check your inputs.';

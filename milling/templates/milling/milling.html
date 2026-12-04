@@ -604,10 +604,18 @@
           </div>
           <div class="form-group">
             <label for="cust-payment-status">Payment Status</label>
-            <select id="cust-payment-status" required>
+            <select id="cust-payment-status" onchange="toggleCustomerCreditFields()" required>
               <option value="Paid" selected>Paid</option>
               <option value="Credit">Credit</option>
             </select>
+          </div>
+          <div class="form-group" id="cust-credit-name-group" style="display: none;">
+            <label for="cust-name">Customer Name</label>
+            <input type="text" id="cust-name" placeholder="e.g. Jane Mwangi" />
+          </div>
+          <div class="form-group" id="cust-credit-phone-group" style="display: none;">
+            <label for="cust-phone">Phone Number</label>
+            <input type="tel" id="cust-phone" placeholder="e.g. 0712 345 678" />
           </div>
           <div class="form-group">
             <label for="cust-date">Date Milled</label>
@@ -644,10 +652,14 @@
           </div>
           <div class="form-group">
             <label for="school-payment-status">Payment Status</label>
-            <select id="school-payment-status" required>
+            <select id="school-payment-status" onchange="toggleSchoolCreditFields()" required>
               <option value="Paid" selected>Paid</option>
               <option value="Credit">Credit</option>
             </select>
+          </div>
+          <div class="form-group" id="school-credit-phone-group" style="display: none;">
+            <label for="school-phone">Phone Number</label>
+            <input type="tel" id="school-phone" placeholder="e.g. 0712 345 678" />
           </div>
           <div class="form-group">
             <label for="school-date">Date Milled</label>
@@ -788,6 +800,37 @@
       document.getElementById("school-value").value = calculateSchoolValue();
     }
 
+    function toggleCustomerCreditFields() {
+      const isCredit = document.getElementById("cust-payment-status").value === "Credit";
+      const nameGroup = document.getElementById("cust-credit-name-group");
+      const phoneGroup = document.getElementById("cust-credit-phone-group");
+      const nameInput = document.getElementById("cust-name");
+      const phoneInput = document.getElementById("cust-phone");
+
+      nameGroup.style.display = isCredit ? "flex" : "none";
+      phoneGroup.style.display = isCredit ? "flex" : "none";
+      nameInput.required = isCredit;
+      phoneInput.required = isCredit;
+
+      if (!isCredit) {
+        nameInput.value = "";
+        phoneInput.value = "";
+      }
+    }
+
+    function toggleSchoolCreditFields() {
+      const isCredit = document.getElementById("school-payment-status").value === "Credit";
+      const phoneGroup = document.getElementById("school-credit-phone-group");
+      const phoneInput = document.getElementById("school-phone");
+
+      phoneGroup.style.display = isCredit ? "flex" : "none";
+      phoneInput.required = isCredit;
+
+      if (!isCredit) {
+        phoneInput.value = "";
+      }
+    }
+
     function getTodayISO() {
       const now = new Date();
       const offsetMs = now.getTimezoneOffset() * 60000;
@@ -841,9 +884,11 @@
         const selectedDate = document.getElementById("query-date").value || getTodayISO();
         if (panelId === "customer-form-panel") {
           document.getElementById("cust-date").value = selectedDate;
+          toggleCustomerCreditFields();
           updateCustomerCost();
         } else if (panelId === "school-form-panel") {
           document.getElementById("school-date").value = selectedDate;
+          toggleSchoolCreditFields();
           updateSchoolValue();
         }
       }
@@ -861,7 +906,18 @@
       const grade = document.getElementById("cust-grade").value;
       const cost = calculateCustomerCost();
       const paymentStatus = document.getElementById("cust-payment-status").value;
+      const customerName = document.getElementById("cust-name").value.trim();
+      const phoneNumber = document.getElementById("cust-phone").value.trim();
       const date = document.getElementById("cust-date").value;
+
+      if (paymentStatus === "Credit" && (!customerName || !phoneNumber)) {
+        showStatusMessage(
+          "customer-success-msg",
+          "✕ Enter both Customer Name and Phone Number for Credit records.",
+          true
+        );
+        return;
+      }
 
       document.getElementById("cust-cost").value = cost;
 
@@ -872,6 +928,11 @@
         payment_status: paymentStatus,
         date_milled: date,
       };
+
+      if (paymentStatus === "Credit") {
+        payload.customer_name = customerName;
+        payload.phone_number = phoneNumber;
+      }
 
       try {
         const response = await fetch(API_URLS.localMilling, {
@@ -900,6 +961,7 @@
         document.getElementById("customer-milling-form").reset();
         document.getElementById("cust-payment-status").value = "Paid";
         document.getElementById("cust-date").value = date;
+        toggleCustomerCreditFields();
         updateCustomerCost();
 
         showStatusMessage(
@@ -923,7 +985,17 @@
       const bags = parseInt(document.getElementById("school-bags").value, 10);
       const value = calculateSchoolValue();
       const paymentStatus = document.getElementById("school-payment-status").value;
+      const schoolPhone = document.getElementById("school-phone").value.trim();
       const date = document.getElementById("school-date").value;
+
+      if (paymentStatus === "Credit" && !schoolPhone) {
+        showStatusMessage(
+          "school-success-msg",
+          "✕ Enter a Phone Number for Credit school records.",
+          true
+        );
+        return;
+      }
 
       document.getElementById("school-value").value = value;
 
@@ -934,6 +1006,11 @@
         payment_status: paymentStatus,
         date_milled: date,
       };
+
+      if (paymentStatus === "Credit") {
+        payload.customer_name = school;
+        payload.phone_number = schoolPhone;
+      }
 
       try {
         const response = await fetch(API_URLS.schoolMillRecords, {
@@ -962,6 +1039,7 @@
         document.getElementById("school-milling-form").reset();
         document.getElementById("school-payment-status").value = "Paid";
         document.getElementById("school-date").value = date;
+        toggleSchoolCreditFields();
         updateSchoolValue();
 
         showStatusMessage(
