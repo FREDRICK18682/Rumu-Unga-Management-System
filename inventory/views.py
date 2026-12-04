@@ -2,6 +2,8 @@ import json
 import urllib.error
 import urllib.request
 from django.apps import apps
+import logging
+import requests
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
@@ -10,7 +12,7 @@ from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
-
+from django.conf import settings
 from procurement.views import consume_bags_for_bales, consume_papers_for_bales
 from .models import CompanyMachinery, UngaBale
 from .serializers import CompanyMachinerySerializer, UngaInventorySerializer
@@ -271,6 +273,83 @@ class ProcessBalePapersAPIView(APIView):
                 "remaining_bag_stock": bag_result["remaining_stock"],
                 "paper_deduction": paper_result,
                 "bag_deduction": bag_result,
+            },
+            status=status.HTTP_200_OK,
+        )
+logger = logging.getLogger(__name__)
+class BaleStockTotalsAPIView(APIView):
+    def _compute_bale_totals(self):
+        bale_type_field = _get_bale_type_field_name()
+        bales_1kg = 0
+        bales_2kg = 0
+        total_bales = 0
+
+        for bale in UngaBale.objects.all():
+            count = int(bale.number_of_bales or 0)
+            total_bales += count
+
+            raw_type = getattr(bale, bale_type_field, "") if bale_type_field else ""
+            bale_kind = _classify_bale_type(raw_type)
+
+            if bale_kind == "1KG":
+                bales_1kg += count
+            elif bale_kind == "2KG":
+                bales_2kg += count
+
+        return {
+            "bales_1kg": bales_1kg,
+            "bales_2kg": bales_2kg,
+            "bales_stock": total_bales,
+        }
+
+    def _forward_to_target_app(self, payload):
+        target_url = getattr(settings, "SALES_BALE_STOCK_URL", None)
+        if not target_url:
+            return False, "SALES_BALE_STOCK_URL is not configured in settings.py."
+
+        headers = {"Content-Type": "application/json"}
+        api_key = getattr(settings, "SALES_API_KEY", None)
+        if api_key:
+            headers["X-API-Key"] = api_key
+
+        try:
+            response = requests.post(target_url, json=payload, headers=headers, timeout=5)
+            response.raise_for_status()
+            return True, response.json() if response.content else {"status": "sent"}
+        except requests.RequestException as exc:
+            logger.error("Failed to send bale stock totals to target app: %s", exc)
+            return False, str(exc)
+
+    def get(self, request):
+        totals = self._compute_bale_totals()
+        sent, detail = self._forward_to_target_app(totals)
+        return Response(
+            {
+                **totals,
+                "sent_to_target_app": sent,
+                "target_app_response": detail,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    def post(self, request):
+        totals = self._compute_bale_totals()
+        sent, detail = self._forward_to_target_app(totals)
+        if not sent:
+            return Response(
+                {
+                    **totals,
+                    "sent_to_target_app": False,
+                    "error": detail,
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(
+            {
+                **totals,
+                "sent_to_target_app": True,
+                "target_app_response": detail,
             },
             status=status.HTTP_200_OK,
         )

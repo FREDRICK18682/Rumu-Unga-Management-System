@@ -1,5 +1,8 @@
+import logging
 import re
 from decimal import Decimal
+import requests
+from django.conf import settings
 from django.db.models import Sum
 from django.shortcuts import render
 from django.utils import timezone
@@ -11,6 +14,8 @@ from rest_framework.views import APIView
 
 from .models import LocalMilling, SchoolMillRecords
 from .serializers import LocalMIllingSerializer, SchoolMillRecordsSerializer
+
+logger = logging.getLogger(__name__)
 
 GRADE_RATES = {
     "Grade 1": Decimal("8.00"),
@@ -33,6 +38,159 @@ def normalize_payment_status(value):
     return "Credit" if cleaned == "credit" else "Paid"
 
 
+def _resolve_payment_status(serializer, request_data):
+    raw_status = serializer.validated_data.get("payment_status")
+    if not raw_status and isinstance(request_data, dict):
+        raw_status = request_data.get("payment_status") or request_data.get("status")
+    return normalize_payment_status(raw_status)
+
+
+# Helper function to send the credit data to the Credit App
+def send_credit_to_credit_app(*, external_id, source, source_type, total_amount, transaction_date, extra=None):
+    credit_url = getattr(settings, "CREDIT_APP_INGEST_URL", None)
+    if not credit_url:
+        logger.error("CREDIT_APP_INGEST_URL is not configured in settings.")
+        return False, "CREDIT_APP_INGEST_URL is not configured."
+
+    payload = {
+        "external_id": external_id,
+        "source": source,            # "Local Milling" or "School Milling"
+        "source_type": source_type,  # "local" or "school"
+        "total_amount": str(total_amount),
+        "amount_paid": "0.00",
+        "status": "Credit",
+        "transaction_date": str(transaction_date),
+    }
+    if extra:
+        payload.update(extra)
+
+    headers = {"Content-Type": "application/json"}
+    api_key = getattr(settings, "CREDIT_API_KEY", None)
+    if api_key:
+        headers["X-API-Key"] = api_key
+
+    try:
+        response = requests.post(credit_url, json=payload, headers=headers, timeout=5)
+        response.raise_for_status()
+        return True, response.json() if response.content else {"status": "sent"}
+    except requests.RequestException as exc:
+        logger.error(
+            "Failed to send credit record %s to %s: %s",
+            external_id,
+            credit_url,
+            exc,
+        )
+        return False, str(exc)
+
+
+# API endpoint that checks payment_status == "Credit" and sends to the Credit App
+class CheckAndSendCreditAPIView(APIView):
+    def post(self, request):
+        raw_source = str(request.data.get("source_type") or request.data.get("source") or "").strip().lower()
+        if raw_source in ("local", "local milling", "customer milling"):
+            source_type = "local"
+            source_label = "Local Milling"
+            model_cls = LocalMilling
+        elif raw_source in ("school", "school milling", "school mill"):
+            source_type = "school"
+            source_label = "School Milling"
+            model_cls = SchoolMillRecords
+        else:
+            return Response(
+                {"error": "Invalid source_type. Use 'local' or 'school'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        record_id = request.data.get("record_id") or request.data.get("id")
+        if record_id is not None:
+            try:
+                record = model_cls.objects.get(pk=int(record_id))
+            except (ValueError, TypeError, model_cls.DoesNotExist):
+                return Response(
+                    {"error": f"{source_label} record with id={record_id} not found."},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
+
+            payment_status = normalize_payment_status(getattr(record, "payment_status", "Paid"))
+            if payment_status != "Credit":
+                return Response(
+                    {
+                        "sent": False,
+                        "payment_status": payment_status,
+                        "message": "Payment status is not Credit.",
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+            tx_date = getattr(record, "date_milled", None) or timezone.localdate()
+            if source_type == "local":
+                total_amount = Decimal(str(record.total_cost or "0.00")).quantize(Decimal("0.01"))
+                extra = {"unga_grade": record.unga_grade, "kgs": str(record.kgs)}
+            else:
+                total_amount = Decimal(str(record.total_value or "0.00")).quantize(Decimal("0.01"))
+                extra = {
+                    "name_of_school": record.name_of_school,
+                    "number_of_bags": record.number_of_bags,
+                }
+            external_id = f"{source_type}-milling-{record.id}"
+        else:
+            payment_status = normalize_payment_status(
+                request.data.get("payment_status") or request.data.get("status")
+            )
+            if payment_status != "Credit":
+                return Response(
+                    {
+                        "sent": False,
+                        "payment_status": payment_status,
+                        "message": "Payment status is not Credit.",
+                    },
+                    status=status.HTTP_200_OK,
+                )
+
+            try:
+                total_amount = Decimal(str(request.data.get("total_amount", "0.00"))).quantize(Decimal("0.01"))
+            except Exception:
+                return Response({"error": "Invalid total_amount."}, status=status.HTTP_400_BAD_REQUEST)
+
+            if total_amount <= Decimal("0.00"):
+                return Response({"error": "total_amount must be greater than 0."}, status=status.HTTP_400_BAD_REQUEST)
+
+            tx_date = parse_date(str(request.data.get("transaction_date") or "")) or timezone.localdate()
+            external_id = str(request.data.get("external_id") or f"{source_type}-milling-{timezone.now().timestamp()}")
+            extra = {
+                k: v
+                for k, v in request.data.items()
+                if k not in {"source", "source_type", "payment_status", "status", "total_amount", "transaction_date", "external_id"}
+            }
+
+        ok, detail = send_credit_to_credit_app(
+            external_id=external_id,
+            source=source_label,
+            source_type=source_type,
+            total_amount=total_amount,
+            transaction_date=tx_date,
+            extra=extra,
+        )
+        if not ok:
+            return Response(
+                {"sent": False, "source_type": source_type, "error": detail},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(
+            {
+                "sent": True,
+                "external_id": external_id,
+                "source": source_label,
+                "source_type": source_type,
+                "payment_status": "Credit",
+                "total_amount": str(total_amount),
+                "credit_app_response": detail,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
 def milling_view(request):
     return render(request, "milling/milling.html")
 
@@ -44,9 +202,7 @@ class LocalMillingAPIView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         kgs_raw = serializer.validated_data.get("kgs")
         grade = serializer.validated_data.get("unga_grade")
-        payment_status = normalize_payment_status(
-            serializer.validated_data.get("payment_status")
-        )
+        payment_status = _resolve_payment_status(serializer, self.request.data)
 
         kg_amount = extract_kgs(kgs_raw)
         if kg_amount <= Decimal("0.00"):
@@ -58,10 +214,23 @@ class LocalMillingAPIView(generics.ListCreateAPIView):
 
         calculated_cost = (kg_amount * rate).quantize(Decimal("0.01"))
         save_kwargs = {"total_cost": calculated_cost}
-        if "payment_status" in LocalMIllingSerializer.Meta.fields:
+        if hasattr(LocalMilling, "payment_status"):
             save_kwargs["payment_status"] = payment_status
 
-        serializer.save(**save_kwargs)
+        instance = serializer.save(**save_kwargs)
+
+        if payment_status == "Credit":
+            tx_date = getattr(instance, "date_milled", None) or timezone.localdate()
+            ok, detail = send_credit_to_credit_app(
+                external_id=f"local-milling-{instance.id}",
+                source="Local Milling",
+                source_type="local",
+                total_amount=instance.total_cost,
+                transaction_date=tx_date,
+                extra={"unga_grade": instance.unga_grade, "kgs": str(instance.kgs)},
+            )
+            if not ok:
+                logger.warning("Local milling credit sync failed for id=%s: %s", instance.id, detail)
 
 
 class SchoolMillRecordsAPIView(generics.ListCreateAPIView):
@@ -70,19 +239,33 @@ class SchoolMillRecordsAPIView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         bags = serializer.validated_data.get("number_of_bags")
-        payment_status = normalize_payment_status(
-            serializer.validated_data.get("payment_status")
-        )
+        payment_status = _resolve_payment_status(serializer, self.request.data)
 
         if bags is None or int(bags) <= 0:
             raise ValidationError({"number_of_bags": "Number of bags must be greater than 0."})
 
         calculated_value = (Decimal(int(bags)) * SCHOOL_BAG_PRICE).quantize(Decimal("0.01"))
         save_kwargs = {"total_value": calculated_value}
-        if "payment_status" in SchoolMillRecordsSerializer.Meta.fields:
+        if hasattr(SchoolMillRecords, "payment_status"):
             save_kwargs["payment_status"] = payment_status
 
-        serializer.save(**save_kwargs)
+        instance = serializer.save(**save_kwargs)
+
+        if payment_status == "Credit":
+            tx_date = getattr(instance, "date_milled", None) or timezone.localdate()
+            ok, detail = send_credit_to_credit_app(
+                external_id=f"school-milling-{instance.id}",
+                source="School Milling",
+                source_type="school",
+                total_amount=instance.total_value,
+                transaction_date=tx_date,
+                extra={
+                    "name_of_school": instance.name_of_school,
+                    "number_of_bags": instance.number_of_bags,
+                },
+            )
+            if not ok:
+                logger.warning("School milling credit sync failed for id=%s: %s", instance.id, detail)
 
 
 class DailyMillingSummaryAPIView(APIView):

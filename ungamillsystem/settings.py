@@ -161,3 +161,8 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Credit integration settings
+CREDIT_APP_INGEST_URL = "http://127.0.0.1:8000/credits/api/credits/ingest/"
+SALES_BALE_STOCK_URL = "http://127.0.0.1:8000/sales/api/receive-bale-stock/"
+CREDIT_API_KEY = 'change-this-shared-secret'
