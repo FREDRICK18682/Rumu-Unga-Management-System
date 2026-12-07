@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FinCore ERP — Departmental Finance & Operations</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F1F5F9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="mobile-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
+
+  <div class="min-h-screen flex">
+    <!-- Persistent Left Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 w-64 bg-slate-900 text-slate-300 flex flex-col transition-transform duration-200 ease-in-out -translate-x-full lg:translate-x-0 border-r border-slate-800">
+      <!-- Brand Header -->
+      <div class="h-16 flex items-center justify-between px-5 border-b border-slate-800/80 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold shadow-md shadow-indigo-950/50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+          </div>
+          <div>
+            <span class="text-white font-bold tracking-tight text-base block leading-none">FinCore ERP</span>
+            <span class="text-[11px] text-slate-400 font-medium tracking-wider uppercase mt-1 block">Operations Ledger</span>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1 rounded-md">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <div class="flex-1 overflow-y-auto py-4 px-3 space-y-6">
+        <!-- Overview Section -->
+        <div>
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Overview</p>
+          <nav class="space-y-1">
+            <a href="{% url 'Home:index' %}"
+               class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-slate-800 hover:text-white transition duration-150">
+              <i class="fa-solid fa-house w-4 text-center text-rose-400"></i>
+              <span>Home</span>
+            </a>
+            <button data-nav="home" onclick="switchDepartment('home')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                </svg>
+                <span>Dashboard</span>
+              </span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Departments Section -->
+        <div>
+          <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Departments</p>
+          <nav id="dept-nav-list" class="space-y-1">
+            <!-- Populated dynamically by JS -->
+          </nav>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer / Reset Demo Data -->
+      <div class="p-4 border-t border-slate-800/80 bg-slate-950/40 shrink-0">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+          <span>Fiscal Period</span>
+          <span class="font-mono text-slate-200 font-medium">FY 2026 · Q4</span>
+        </div>
+        <button onclick="resetDemoData()" class="w-full text-xs text-slate-400 hover:text-white bg-slate-800/70 hover:bg-slate-800 py-2 px-3 rounded-md transition-colors flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Reset Demo Ledger
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Shell -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+      <!-- Top Header Bar -->
+      <header class="sticky top-0 z-20 h-16 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 -ml-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <div class="truncate">
+            <div class="flex items-center gap-2">
+              <h1 id="page-title" class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight truncate">Executive Financial Overview</h1>
+              <span id="page-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70">Consolidated</span>
+            </div>
+            <p id="page-subtitle" class="text-xs text-slate-500 truncate hidden sm:block">Real-time cash flow, departmental budgets, and ledger operations</p>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <!-- Currency Switcher -->
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs font-medium">
+            <button id="curr-KES" onclick="setCurrency('KES')" class="px-2.5 py-1 rounded-md transition-all bg-white text-slate-900 shadow-2xs">KES</button>
+            <button id="curr-USD" onclick="setCurrency('USD')" class="px-2.5 py-1 rounded-md transition-all text-slate-500 hover:text-slate-900">USD</button>
+          </div>
+
+          <!-- Primary Action Button -->
+          <button id="header-add-btn" onclick="openTransactionModal()" class="inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white text-sm font-medium px-3.5 py-2 rounded-lg shadow-xs transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+            </svg>
+            <span id="header-add-label">New Entry</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic Workspace Container -->
+      <main id="workspace" class="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto space-y-6">
+        <!-- Rendered dynamically by JS -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Add / Record Transaction Modal -->
+  <div id="tx-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
+    <div class="bg-white rounded-xl border border-slate-200 shadow-xl w-full max-w-lg overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 id="modal-title" class="text-base font-bold text-slate-900">Record Financial Entry</h3>
+          <p id="modal-subtitle" class="text-xs text-slate-500 mt-0.5">Post a new transaction to the department ledger</p>
+        </div>
+        <button onclick="closeTransactionModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-200/60">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="tx-form" onsubmit="handleTransactionSubmit(event)" class="p-6 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Department</label>
+            <select id="form-dept" onchange="updateModalFieldsForDept()" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+              <option value="procurement">Procurement</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="sales">Sales</option>
+              <option value="credit">Credit</option>
+              <option value="expense">Expense</option>
+              <option value="milling">Milling</option>
+              <option value="payroll">Payroll</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Transaction Flow</label>
+            <select id="form-flow" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+              <option value="outflow">Outflow / Cost (-)</option>
+              <option value="inflow">Inflow / Revenue (+)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label id="label-party" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Vendor / Entity</label>
+            <input id="form-party" type="text" required placeholder="e.g., Rift Valley Grain Suppliers" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+
+          <div>
+            <label id="label-category" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Category / Cost Center</label>
+            <input id="form-category" type="text" required placeholder="e.g., Raw Maize Stock" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Description / Reference Note</label>
+          <input id="form-desc" type="text" required placeholder="e.g., Batch #409 — 180 Bags Grade-1 White Maize" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label id="label-amount" class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Amount (KES)</label>
+            <input id="form-amount" type="number" step="0.01" min="1" required placeholder="45000" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Date</label>
+            <input id="form-date" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">Status</label>
+            <select id="form-status" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20">
+              <option value="Paid">Paid / Settled</option>
+              <option value="Approved">Approved</option>
+              <option value="Pending">Pending</option>
+              <option value="Overdue">Overdue</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeTransactionModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition-colors">Cancel</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-xs transition-colors">Save to Ledger</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-lg shadow-lg border border-slate-700">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-msg">Transaction saved</span>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. DEPARTMENT CONFIGURATION & METADATA
+    // ==========================================
+    const DEPARTMENTS = {
+      procurement: {
+        id: 'procurement',
+        name: 'Procurement',
+        shortDesc: 'Vendor purchase orders, raw materials & supplier invoices',
+        budget: 1800000,
+        defaultFlow: 'outflow',
+        addBtnText: 'New Purchase Order',
+        partyLabel: 'Supplier / Vendor',
+        partyPlaceholder: 'e.g., Eldoret Agro-Supply Ltd',
+        categoryLabel: 'Material Category',
+        categoryPlaceholder: 'e.g., Raw Grain / Packaging',
+        accent: 'blue',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />`
+      },
+      maintenance: {
+        id: 'maintenance',
+        name: 'Maintenance',
+        shortDesc: 'Equipment repairs, preventive servicing & spare parts',
+        budget: 450000,
+        defaultFlow: 'outflow',
+        addBtnText: 'Log Work Order',
+        partyLabel: 'Technician / Contractor',
+        partyPlaceholder: 'e.g., Apex Industrial Engineering',
+        categoryLabel: 'Asset / Machine',
+        categoryPlaceholder: 'e.g., Roller Mill #2 / Generator',
+        accent: 'amber',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />`
+      },
+      sales: {
+        id: 'sales',
+        name: 'Sales',
+        shortDesc: 'Customer invoices, wholesale dispatches & cash collections',
+        budget: 4200000,
+        defaultFlow: 'inflow',
+        addBtnText: 'Record Sale',
+        partyLabel: 'Customer / Distributor',
+        partyPlaceholder: 'e.g., Metro Wholesale Distributors',
+        categoryLabel: 'Product Line',
+        categoryPlaceholder: 'e.g., Sifted Maize Flour 2kg Bales',
+        accent: 'emerald',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941" />`
+      },
+      credit: {
+        id: 'credit',
+        name: 'Credit',
+        shortDesc: 'Trade credit facilities, receivables aging & loan repayments',
+        budget: 950000,
+        defaultFlow: 'inflow',
+        addBtnText: 'New Credit Entry',
+        partyLabel: 'Account / Borrower',
+        partyPlaceholder: 'e.g., Highland Bakers Co-op',
+        categoryLabel: 'Facility Type',
+        categoryPlaceholder: 'e.g., Net-30 Trade Credit / Repayment',
+        accent: 'purple',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />`
+      },
+      expense: {
+        id: 'expense',
+        name: 'Expense',
+        shortDesc: 'Utilities, fuel, logistics, permits & administrative overhead',
+        budget: 600000,
+        defaultFlow: 'outflow',
+        addBtnText: 'Log Expense',
+        partyLabel: 'Payee / Merchant',
+        partyPlaceholder: 'e.g., Kenya Power & Lighting',
+        categoryLabel: 'Expense Head',
+        categoryPlaceholder: 'e.g., Industrial Electricity / Diesel',
+        accent: 'rose',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M9 14.25l6-6m4.5-3.493V21.75l-3.75-1.5-3.75 1.5-3.75-1.5-3.75 1.5V4.757c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0c1.1.128 1.907 1.077 1.907 2.185ZM9.75 9h.008v.008H9.75V9Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm4.125 4.5h.008v.008h-.008V13.5Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />`
+      },
+      milling: {
+        id: 'milling',
+        name: 'Milling',
+        shortDesc: 'Production batch costs, toll milling fees & shift power allocation',
+        budget: 850000,
+        defaultFlow: 'outflow',
+        addBtnText: 'Record Milling Run',
+        partyLabel: 'Shift / Client Line',
+        partyPlaceholder: 'e.g., Line A — Day Shift / Custom Toll',
+        categoryLabel: 'Milling Activity',
+        categoryPlaceholder: 'e.g., Grade-1 Flour Run / Toll Fee',
+        accent: 'cyan',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.398.164.855.142 1.205-.108l.737-.527a1.125 1.125 0 0 1 1.45.12l.773.774c.39.389.44 1.002.12 1.45l-.527.737c-.25.35-.272.806-.107 1.204.165.397.505.71.93.78l.893.15c.543.09.94.559.94 1.109v1.094c0 .55-.397 1.02-.94 1.11l-.894.149c-.424.07-.764.383-.929.78-.165.398-.143.854.107 1.204l.527.738c.32.447.269 1.06-.12 1.45l-.774.773a1.125 1.125 0 0 1-1.449.12l-.738-.527c-.35-.25-.806-.272-1.203-.107-.398.165-.71.505-.781.929l-.149.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.019-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93-.398-.164-.854-.142-1.204.108l-.738.527c-.447.32-1.06.269-1.45-.12l-.773-.774a1.125 1.125 0 0 1-.12-1.45l.527-.737c.25-.35.272-.806.108-1.204-.165-.397-.506-.71-.93-.78l-.894-.15c-.542-.09-.94-.56-.94-1.109v-1.094c0-.55.398-1.02.94-1.11l.894-.149c.424-.07.765-.383.93-.78.165-.398.143-.854-.108-1.204l-.526-.738a1.125 1.125 0 0 1 .12-1.45l.773-.773a1.125 1.125 0 0 1 1.45-.12l.737.527c.35.25.807.272 1.204.107.397-.165.71-.505.78-.929l.15-.894Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />`
+      },
+      payroll: {
+        id: 'payroll',
+        name: 'Payroll',
+        shortDesc: 'Staff salaries, casual shift wages, statutory deductions & bonuses',
+        budget: 1250000,
+        defaultFlow: 'outflow',
+        addBtnText: 'Add Payroll Run',
+        partyLabel: 'Staff Group / Employee',
+        partyPlaceholder: 'e.g., Milling Floor Operators (18 Staff)',
+        categoryLabel: 'Compensation Type',
+        categoryPlaceholder: 'e.g., Monthly Net Salaries / PAYE & NSSF',
+        accent: 'indigo',
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />`
+      }
+    };
+
+    // ==========================================
+    // 2. INITIAL REALISTIC SEED DATA (KES BASE)
+    // ==========================================
+    const SEED_TRANSACTIONS = [
+      // Sales
+      { id: 'TX-1041', dept: 'sales', flow: 'inflow', party: 'Naivas Supermarket Chain', category: 'Sifted Maize Meal 2kg', desc: 'Invoice #INV-8821 — 1,400 Bales Delivered', amount: 1680000, date: '2026-12-06', status: 'Paid' },
+      { id: 'TX-1042', dept: 'sales', flow: 'inflow', party: 'Kirinyaga Wholesale Depot', category: 'Fortified Wheat Flour', desc: 'Invoice #INV-8824 — 620 Bales Dispatch', amount: 945000, date: '2026-12-05', status: 'Paid' },
+      { id: 'TX-1043', dept: 'sales', flow: 'inflow', party: 'Baricho Traders Hub', category: 'Maize Bran By-Product', desc: 'Bulk Animal Feed Offtake — 14 Tons', amount: 310000, date: '2026-12-03', status: 'Pending' },
+      { id: 'TX-1044', dept: 'sales', flow: 'inflow', party: 'Mount Kenya Distributors', category: 'Sifted Maize Meal 1kg', desc: 'Invoice #INV-8809 — Regional Restock', amount: 780000, date: '2026-11-29', status: 'Paid' },
+
+      // Procurement
+      { id: 'TX-2011', dept: 'procurement', flow: 'outflow', party: 'Trans-Nzoia Grain Growers', category: 'Raw White Maize', desc: 'PO #PO-551 — 320 Bags Grade-1 Dry Maize', amount: 1120000, date: '2026-12-06', status: 'Paid' },
+      { id: 'TX-2012', dept: 'procurement', flow: 'outflow', party: 'East Africa Packaging Ltd', category: 'Printed Woven Sacks', desc: 'PO #PO-554 — 25,000 Branded 2kg & 50kg Bags', amount: 285000, date: '2026-12-04', status: 'Approved' },
+      { id: 'TX-2013', dept: 'procurement', flow: 'outflow', party: 'NutriMix Fortificants', category: 'Vitamin Premix', desc: 'PO #PO-558 — Q4 Micronutrient Batch', amount: 142000, date: '2026-12-02', status: 'Pending' },
+
+      // Maintenance
+      { id: 'TX-3004', dept: 'maintenance', flow: 'outflow', party: 'Bühler Certified Techs', category: 'Roller Mill #1', desc: 'Fluting & Bearing Replacement Overhaul', amount: 165000, date: '2026-12-05', status: 'Paid' },
+      { id: 'TX-3005', dept: 'maintenance', flow: 'outflow', party: 'Kerugoya Hydraulics & Spares', category: 'Conveyor Belt System', desc: 'Elevator Bucket & Drive Belt Replacement', amount: 74500, date: '2026-12-02', status: 'Pending' },
+      { id: 'TX-3006', dept: 'maintenance', flow: 'outflow', party: 'PowerGen Services', category: '350kVA Standby Generator', desc: 'Scheduled 500-Hour Filter & Oil Service', amount: 48000, date: '2026-11-28', status: 'Paid' },
+
+      // Credit
+      { id: 'TX-4018', dept: 'credit', flow: 'inflow', party: 'Highland Bakers Cooperative', category: 'Net-30 Trade Credit', desc: 'Partial Settlement on Nov Credit Facility', amount: 420000, date: '2026-12-06', status: 'Paid' },
+      { id: 'TX-4019', dept: 'credit', flow: 'outflow', party: 'Sagana Retail Merchants', category: 'Credit Line Drawdown', desc: 'Approved 30-Day Stock Credit Facility', amount: 360000, date: '2026-12-04', status: 'Pending' },
+      { id: 'TX-4020', dept: 'credit', flow: 'inflow', party: 'Embu Central Wholesalers', category: 'Overdue Receivable', desc: 'Invoice #INV-8712 — Past Due 14 Days', amount: 275000, date: '2026-11-22', status: 'Overdue' },
+
+      // Expense
+      { id: 'TX-5031', dept: 'expense', flow: 'outflow', party: 'Kenya Power (Commercial)', category: 'Industrial Electricity', desc: 'November High-Voltage Tariff Meter Bill', amount: 264000, date: '2026-12-05', status: 'Paid' },
+      { id: 'TX-5032', dept: 'expense', flow: 'outflow', party: 'TotalEnergies Fleet Card', category: 'Distribution Diesel', desc: 'Fleet Fuel Top-up for 4 Delivery Lorries', amount: 148500, date: '2026-12-03', status: 'Paid' },
+      { id: 'TX-5033', dept: 'expense', flow: 'outflow', party: 'Kirinyaga County Revenue', category: 'Cess & Transport Permits', desc: 'Monthly Inter-County Produce Movement Cess', amount: 42000, date: '2026-12-01', status: 'Approved' },
+
+      // Milling
+      { id: 'TX-6010', dept: 'milling', flow: 'outflow', party: 'Line A & B Operations', category: 'Production Batch Run', desc: 'Batch #M-904 — 85 Tons Maize Conversion Cost', amount: 340000, date: '2026-12-06', status: 'Paid' },
+      { id: 'TX-6011', dept: 'milling', flow: 'inflow', party: 'Mwea Farmers Union', category: 'Contract Toll Milling', desc: 'Custom Contract Milling Fee — 40 Tons', amount: 220000, date: '2026-12-04', status: 'Paid' },
+      { id: 'TX-6012', dept: 'milling', flow: 'outflow', party: 'Quality Control Lab', category: 'Moisture & Aflatoxin Tests', desc: 'Consumables & Reagent Kits for Silo Intake', amount: 56000, date: '2026-12-01', status: 'Pending' },
+
+      // Payroll
+      { id: 'TX-7001', dept: 'payroll', flow: 'outflow', party: 'Permanent Plant & Admin Staff', category: 'Monthly Net Salaries', desc: 'November Payroll Disbursement (42 Employees)', amount: 890000, date: '2026-11-30', status: 'Paid' },
+      { id: 'TX-7002', dept: 'payroll', flow: 'outflow', party: 'KRA / NSSF / SHIF Statutory', category: 'Statutory Deductions', desc: 'November PAYE, Pension & Health Remittances', amount: 245000, date: '2026-12-05', status: 'Paid' },
+      { id: 'TX-7003', dept: 'payroll', flow: 'outflow', party: 'Casual Loaders & Shift Crew', category: 'Weekly Casual Wages', desc: 'Week 49 Bagging & Dispatch Casual Payout', amount: 84000, date: '2026-12-06', status: 'Pending' }
+    ];
+
+    // ==========================================
+    // 3. STATE MANAGEMENT & PERSISTENCE
+    // ==========================================
+    const STORAGE_KEY = 'fincore_erp_ledger_v1';
+    let state = {
+      activeDept: 'home',
+      currency: 'KES', // 'KES' or 'USD' (1 USD = 129 KES)
+      usdRate: 129,
+      searchQuery: '',
+      statusFilter: 'ALL',
+      transactions: []
+    };
+
+    let chartInstances = {};
+
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          state.transactions = JSON.parse(saved);
+        } catch (e) {
+          state.transactions = [...SEED_TRANSACTIONS];
+        }
+      } else {
+        state.transactions = [...SEED_TRANSACTIONS];
+        saveState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+    }
+
+    function resetDemoData() {
+      state.transactions = [...SEED_TRANSACTIONS];
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+      showToast('Ledger reset to default FY 2026 demo records');
+    }
+
+    // ==========================================
+    // 4. FORMATTING UTILITIES
+    // ==========================================
+    function formatMoney(amountKES, showSign = false, flow = 'inflow') {
+      const val = state.currency === 'KES' ? amountKES : amountKES / state.usdRate;
+      const formatted = new Intl.NumberFormat('en-US', {
+        minimumFractionDigits: state.currency === 'KES' ? 0 : 2,
+        maximumFractionDigits: state.currency === 'KES' ? 0 : 2
+      }).format(Math.abs(val));
+
+      const prefix = state.currency === 'KES' ? 'KES ' : '$';
+      if (!showSign) return `${prefix}${formatted}`;
+      return flow === 'inflow' ? `+${prefix}${formatted}` : `-${prefix}${formatted}`;
+    }
+
+    function getStatusBadge(status) {
+      const styles = {
+        'Paid': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        'Approved': 'bg-blue-50 text-blue-700 border-blue-200',
+        'Pending': 'bg-amber-50 text-amber-700 border-amber-200',
+        'Overdue': 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+      const dot = {
+        'Paid': 'bg-emerald-500',
+        'Approved': 'bg-blue-500',
+        'Pending': 'bg-amber-500',
+        'Overdue': 'bg-rose-500'
+      };
+      const cls = styles[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+      const dotCls = dot[status] || 'bg-slate-500';
+      return `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${cls}">
+        <span class="w-1.5 h-1.5 rounded-full ${dotCls}"></span>${status}
+      </span>`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3000);
+    }
+
+    // ==========================================
+    // 5. NAVIGATION & SIDEBAR RENDERING
+    // ==========================================
+    function renderSidebar() {
+      const navList = document.getElementById('dept-nav-list');
+      navList.innerHTML = Object.values(DEPARTMENTS).map(dept => {
+        const pendingCount = state.transactions.filter(
+          t => t.dept === dept.id && (t.status === 'Pending' || t.status === 'Overdue')
+        ).length;
+
+        const isActive = state.activeDept === dept.id;
+        const activeClasses = isActive
+          ? 'bg-indigo-600 text-white shadow-xs'
+          : 'text-slate-300 hover:bg-slate-800/80 hover:text-white';
+
+        const badgeHtml = pendingCount > 0
+          ? `<span class="text-[11px] font-mono font-semibold px-1.5 py-0.5 rounded-md ${isActive ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-300'}">${pendingCount}</span>`
+          : '';
+
+        return `
+          <button data-nav="${dept.id}" onclick="switchDepartment('${dept.id}')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors ${activeClasses}">
+            <span class="flex items-center gap-3 truncate">
+              <svg class="w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                ${dept.icon}
+              </svg>
+              <span class="truncate">${dept.name}</span>
+            </span>
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+
+      const dashBtn = document.querySelector('[data-nav="home"]');
+      if (dashBtn) {
+        dashBtn.className = state.activeDept === 'home'
+          ? 'nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors bg-indigo-600 text-white shadow-xs'
+          : 'nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors text-slate-300 hover:bg-slate-800/80 hover:text-white';
+      }
+    }
+
+    function switchDepartment(deptId) {
+      state.activeDept = deptId;
+      state.searchQuery = '';
+      state.statusFilter = 'ALL';
+
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+
+      updateHeader();
+      renderSidebar();
+      renderWorkspace();
+    }
+
+    function toggleMobileSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('mobile-backdrop');
+      sidebar.classList.toggle('-translate-x-full');
+      backdrop.classList.toggle('hidden');
+    }
+
+    function setCurrency(curr) {
+      state.currency = curr;
+      document.getElementById('curr-KES').className = curr === 'KES'
+        ? 'px-2.5 py-1 rounded-md transition-all bg-white text-slate-900 shadow-2xs'
+        : 'px-2.5 py-1 rounded-md transition-all text-slate-500 hover:text-slate-900';
+      document.getElementById('curr-USD').className = curr === 'USD'
+        ? 'px-2.5 py-1 rounded-md transition-all bg-white text-slate-900 shadow-2xs'
+        : 'px-2.5 py-1 rounded-md transition-all text-slate-500 hover:text-slate-900';
+
+      renderWorkspace();
+    }
+
+    function updateHeader() {
+      const titleEl = document.getElementById('page-title');
+      const subtitleEl = document.getElementById('page-subtitle');
+      const badgeEl = document.getElementById('page-badge');
+      const addLabelEl = document.getElementById('header-add-label');
+
+      if (state.activeDept === 'home') {
+        titleEl.textContent = 'Executive Financial Overview';
+        subtitleEl.textContent = 'Consolidated cash flow, departmental budgets, and ledger activity';
+        badgeEl.textContent = 'All 7 Departments';
+        badgeEl.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200/70';
+        addLabelEl.textContent = 'Record Entry';
+      } else {
+        const dept = DEPARTMENTS[state.activeDept];
+        titleEl.textContent = `${dept.name} Finance`;
+        subtitleEl.textContent = dept.shortDesc;
+        badgeEl.textContent = dept.id === 'sales' ? 'Revenue Center' : dept.id === 'credit' ? 'Receivables & Credit' : 'Cost Center';
+        badgeEl.className = 'hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200';
+        addLabelEl.textContent = dept.addBtnText;
+      }
+    }
+
+    // ==========================================
+    // 6. WORKSPACE RENDERING (HOME VS DEPARTMENT)
+    // ==========================================
+    function destroyCharts() {
+      Object.values(chartInstances).forEach(chart => {
+        if (chart) chart.destroy();
+      });
+      chartInstances = {};
+    }
+
+    function renderWorkspace() {
+      destroyCharts();
+      const workspace = document.getElementById('workspace');
+
+      if (state.activeDept === 'home') {
+        renderHomeDashboard(workspace);
+      } else {
+        renderDepartmentView(workspace, DEPARTMENTS[state.activeDept]);
+      }
+    }
+
+    // --- HOME EXECUTIVE DASHBOARD ---
+    function renderHomeDashboard(container) {
+      const totalInflow = state.transactions
+        .filter(t => t.flow === 'inflow')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const totalOutflow = state.transactions
+        .filter(t => t.flow === 'outflow')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const netCashFlow = totalInflow - totalOutflow;
+      const marginPct = totalInflow > 0 ? ((netCashFlow / totalInflow) * 100).toFixed(1) : '0.0';
+
+      const pendingTotal = state.transactions
+        .filter(t => t.status === 'Pending' || t.status === 'Overdue')
+        .reduce((sum, t) => sum + t.amount, 0);
+
+      const pendingCount = state.transactions.filter(t => t.status === 'Pending' || t.status === 'Overdue').length;
+
+      const deptCardsHtml = Object.values(DEPARTMENTS).map(dept => {
+        const deptTxs = state.transactions.filter(t => t.dept === dept.id);
+        const deptIn = deptTxs.filter(t => t.flow === 'inflow').reduce((s, t) => s + t.amount, 0);
+        const deptOut = deptTxs.filter(t => t.flow === 'outflow').reduce((s, t) => s + t.amount, 0);
+        const primaryMetric = dept.id === 'sales' ? deptIn : dept.id === 'credit' ? (deptIn + deptOut) : deptOut;
+        const pct = Math.min(100, Math.round((primaryMetric / dept.budget) * 100));
+
+        const barColor = pct > 90 && dept.id !== 'sales' ? 'bg-rose-500' : dept.id === 'sales' ? 'bg-emerald-500' : 'bg-indigo-600';
+
+        return `
+          <div onclick="switchDepartment('${dept.id}')" class="group bg-white rounded-xl border border-slate-200 p-4 hover:border-indigo-300 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-slate-100 group-hover:bg-indigo-50 text-slate-600 group-hover:text-indigo-600 flex items-center justify-center transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">${dept.icon}</svg>
+                  </div>
+                  <h4 class="font-semibold text-sm text-slate-900 group-hover:text-indigo-600 transition-colors">${dept.name}</h4>
+                </div>
+                <span class="text-xs font-mono font-medium text-slate-500">${deptTxs.length} entries</span>
+              </div>
+
+              <div class="flex items-baseline justify-between mb-1.5">
+                <span class="text-xs text-slate-500">${dept.id === 'sales' ? 'Total Revenue' : dept.id === 'credit' ? 'Credit Volume' : 'Total Spend'}</span>
+                <span class="text-sm font-bold font-mono tabular-nums text-slate-900">${formatMoney(primaryMetric)}</span>
+              </div>
+            </div>
+
+            <div class="mt-2">
+              <div class="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                <div class="${barColor} h-1.5 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5">
+                <span>${pct}% of ${dept.id === 'sales' ? 'Target' : 'Budget'}</span>
+                <span class="font-mono">${formatMoney(dept.budget)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const recentTxs = [...state.transactions]
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 8);
+
+      container.innerHTML = `
+        <div class="fade-in space-y-6">
+          <!-- Top KPI Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Cash Inflow</span>
+                <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" /></svg>
+                </span>
+              </div>
+              <p class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatMoney(totalInflow)}</p>
+              <p class="text-xs text-emerald-600 font-medium mt-1.5 flex items-center gap-1">
+                <span>Sales, Toll Milling & Credit Collections</span>
+              </p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Operating Outflow</span>
+                <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5l15 15m0 0V8.25m0 11.25H8.25" /></svg>
+                </span>
+              </div>
+              <p class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatMoney(totalOutflow)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Procurement, Payroll, Milling & Overhead</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Operating Position</span>
+                <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33" /></svg>
+                </span>
+              </div>
+              <p class="text-2xl font-bold font-mono tabular-nums ${netCashFlow >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-3">${formatMoney(netCashFlow, true, netCashFlow >= 0 ? 'inflow' : 'outflow')}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Net Cash Margin: <span class="font-semibold text-slate-700">${marginPct}%</span></p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending & Overdue</span>
+                <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                </span>
+              </div>
+              <p class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatMoney(pendingTotal)}</p>
+              <p class="text-xs text-amber-700 font-medium mt-1.5">${pendingCount} open items awaiting settlement</p>
+            </div>
+          </div>
+
+          <!-- Charts Section -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between mb-4">
+                <div>
+                  <h3 class="text-sm font-bold text-slate-900">Departmental Cash Flow Comparison</h3>
+                  <p class="text-xs text-slate-500">Inflows vs. Outflows across all 7 operational units</p>
+                </div>
+              </div>
+              <div class="h-64">
+                <canvas id="deptFlowChart"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="mb-4">
+                <h3 class="text-sm font-bold text-slate-900">Expense & Cost Distribution</h3>
+                <p class="text-xs text-slate-500">Share of total operating outflows</p>
+              </div>
+              <div class="h-64 flex items-center justify-center">
+                <canvas id="costShareChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Departmental Quick-Access Grid -->
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wider">Department Ledgers & Budgets</h3>
+              <span class="text-xs text-slate-500">Click any department to open its ledger</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${deptCardsHtml}
+            </div>
+          </div>
+
+          <!-- Unified Recent Ledger Table -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Recent Cross-Department Transactions</h3>
+                <p class="text-xs text-slate-500">Latest financial activity recorded across the organization</p>
+              </div>
+              <button onclick="openTransactionModal()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-700 self-start sm:self-auto">+ Post New Transaction</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Ref / Date</th>
+                    <th class="py-3 px-4">Department</th>
+                    <th class="py-3 px-4">Entity & Description</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${recentTxs.map(tx => {
+                    const deptObj = DEPARTMENTS[tx.dept];
+                    return `
+                      <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-3 px-4 whitespace-nowrap">
+                          <span class="font-mono text-xs font-semibold text-slate-700 block">${tx.id}</span>
+                          <span class="text-xs text-slate-400">${tx.date}</span>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">
+                          <button onclick="switchDepartment('${tx.dept}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-100 hover:bg-indigo-50 text-slate-700 hover:text-indigo-700 transition-colors">
+                            ${deptObj ? deptObj.name : tx.dept}
+                          </button>
+                        </td>
+                        <td class="py-3 px-4">
+                          <p class="font-medium text-slate-900">${tx.party}</p>
+                          <p class="text-xs text-slate-500 truncate max-w-md">${tx.desc}</p>
+                        </td>
+                        <td class="py-3 px-4 whitespace-nowrap">${getStatusBadge(tx.status)}</td>
+                        <td class="py-3 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums ${tx.flow === 'inflow' ? 'text-emerald-600' : 'text-slate-900'}">
+                          ${formatMoney(tx.amount, true, tx.flow)}
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      initHomeCharts();
+    }
+
+    function initHomeCharts() {
+      const deptKeys = Object.keys(DEPARTMENTS);
+      const labels = deptKeys.map(k => DEPARTMENTS[k].name);
+
+      const inflows = deptKeys.map(k =>
+        state.transactions.filter(t => t.dept === k && t.flow === 'inflow').reduce((s, t) => s + t.amount, 0) / (state.currency === 'KES' ? 1 : state.usdRate)
+      );
+      const outflows = deptKeys.map(k =>
+        state.transactions.filter(t => t.dept === k && t.flow === 'outflow').reduce((s, t) => s + t.amount, 0) / (state.currency === 'KES' ? 1 : state.usdRate)
+      );
+
+      const ctxBar = document.getElementById('deptFlowChart');
+      if (ctxBar) {
+        chartInstances.bar = new Chart(ctxBar, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Inflows',
+                data: inflows,
+                backgroundColor: '#10B981',
+                borderRadius: 5,
+                barPercentage: 0.6
+              },
+              {
+                label: 'Outflows',
+                data: outflows,
+                backgroundColor: '#4F46E5',
+                borderRadius: 5,
+                barPercentage: 0.6
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 12 } } }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 11 } } },
+              y: {
+                border: { display: false },
+                grid: { color: '#F1F5F9' },
+                ticks: {
+                  font: { family: 'JetBrains Mono', size: 11 },
+                  callback: (val) => state.currency === 'KES' ? (val >= 1000 ? (val / 1000) + 'k' : val) : '$' + val
+                }
+              }
+            }
+          }
+        });
+      }
+
+      const costDepts = ['procurement', 'payroll', 'milling', 'expense', 'maintenance', 'credit'];
+      const costLabels = costDepts.map(k => DEPARTMENTS[k].name);
+      const costData = costDepts.map(k =>
+        state.transactions.filter(t => t.dept === k && t.flow === 'outflow').reduce((s, t) => s + t.amount, 0) / (state.currency === 'KES' ? 1 : state.usdRate)
+      );
+
+      const ctxDoughnut = document.getElementById('costShareChart');
+      if (ctxDoughnut) {
+        chartInstances.doughnut = new Chart(ctxDoughnut, {
+          type: 'doughnut',
+          data: {
+            labels: costLabels,
+            datasets: [{
+              data: costData,
+              backgroundColor: ['#3B82F6', '#4F46E5', '#06B6D4', '#F43F5E', '#F59E0B', '#A855F7'],
+              borderWidth: 2,
+              borderColor: '#FFFFFF'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '66%',
+            plugins: {
+              legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 12, font: { family: 'Inter', size: 11 } } }
+            }
+          }
+        });
+      }
+    }
+
+    // --- DEPARTMENT SPECIFIC LEDGER VIEW ---
+    function renderDepartmentView(container, dept) {
+      const allDeptTxs = state.transactions.filter(t => t.dept === dept.id);
+
+      const totalIn = allDeptTxs.filter(t => t.flow === 'inflow').reduce((s, t) => s + t.amount, 0);
+      const totalOut = allDeptTxs.filter(t => t.flow === 'outflow').reduce((s, t) => s + t.amount, 0);
+      const netDept = totalIn - totalOut;
+
+      const settledTotal = allDeptTxs
+        .filter(t => t.status === 'Paid' || t.status === 'Approved')
+        .reduce((s, t) => s + t.amount, 0);
+
+      const pendingTotal = allDeptTxs
+        .filter(t => t.status === 'Pending' || t.status === 'Overdue')
+        .reduce((s, t) => s + t.amount, 0);
+
+      const primaryVolume = dept.id === 'sales' ? totalIn : dept.id === 'credit' ? (totalIn + totalOut) : totalOut;
+      const utilizationPct = Math.min(100, Math.round((primaryVolume / dept.budget) * 100));
+
+      const filteredTxs = allDeptTxs
+        .filter(t => {
+          const matchesStatus = state.statusFilter === 'ALL' || t.status === state.statusFilter;
+          const q = state.searchQuery.toLowerCase().trim();
+          const matchesQuery = !q ||
+            t.party.toLowerCase().includes(q) ||
+            t.category.toLowerCase().includes(q) ||
+            t.desc.toLowerCase().includes(q) ||
+            t.id.toLowerCase().includes(q);
+          return matchesStatus && matchesQuery;
+        })
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      container.innerHTML = `
+        <div class="fade-in space-y-6">
+          <!-- Department KPI Summary Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">${dept.id === 'sales' ? 'Gross Sales Revenue' : dept.id === 'credit' ? 'Credit Collected' : 'Department Outflow'}</span>
+              <p class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-2">${formatMoney(dept.id === 'sales' || dept.id === 'credit' ? totalIn : totalOut)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">${allDeptTxs.length} total ledger entries</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Settled / Approved</span>
+              <p class="text-2xl font-bold font-mono tabular-nums text-emerald-600 mt-2">${formatMoney(settledTotal)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Cleared through treasury</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Pending / Overdue</span>
+              <p class="text-2xl font-bold font-mono tabular-nums text-amber-600 mt-2">${formatMoney(pendingTotal)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Requires approval or collection</p>
+            </div>
+
+            <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">${dept.id === 'sales' ? 'Revenue Target' : 'Budget Utilization'}</span>
+                <span class="text-xs font-mono font-bold text-indigo-600">${utilizationPct}%</span>
+              </div>
+              <p class="text-lg font-bold font-mono tabular-nums text-slate-900 mt-2">${formatMoney(dept.budget)}</p>
+              <div class="w-full bg-slate-100 rounded-full h-2 mt-2.5 overflow-hidden">
+                <div class="bg-indigo-600 h-2 rounded-full transition-all duration-500" style="width: ${utilizationPct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ledger Controls & Table Card -->
+          <div class="bg-white rounded-xl border border-slate-200 shadow-2xs overflow-hidden">
+            <!-- Filter Toolbar -->
+            <div class="p-4 sm:px-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3 bg-slate-50/50">
+              <div class="relative flex-1 max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                </svg>
+                <input
+                  type="text"
+                  value="${state.searchQuery}"
+                  oninput="handleSearchInput(this.value)"
+                  placeholder="Search ${dept.name.toLowerCase()} by party, reference, or note..."
+                  class="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+                />
+              </div>
+
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs font-medium">
+                  ${['ALL', 'Paid', 'Approved', 'Pending', 'Overdue'].map(st => `
+                    <button onclick="setStatusFilter('${st}')" class="px-2.5 py-1 rounded-md transition-colors ${state.statusFilter === st ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'}">
+                      ${st === 'ALL' ? 'All' : st}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+
+            <!-- Department Ledger Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">ID & Date</th>
+                    <th class="py-3 px-4">${dept.partyLabel}</th>
+                    <th class="py-3 px-4">${dept.categoryLabel}</th>
+                    <th class="py-3 px-4">Description</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Amount</th>
+                    <th class="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${filteredTxs.length === 0 ? `
+                    <tr>
+                      <td colspan="7" class="py-12 text-center text-slate-500">
+                        <p class="font-medium text-slate-700">No matching records in ${dept.name}</p>
+                        <p class="text-xs mt-1">Try clearing filters or click "${dept.addBtnText}" above to add an entry.</p>
+                      </td>
+                    </tr>
+                  ` : filteredTxs.map(tx => `
+                    <tr class="hover:bg-slate-50/80 transition-colors group">
+                      <td class="py-3.5 px-4 whitespace-nowrap">
+                        <span class="font-mono text-xs font-semibold text-slate-800 block">${tx.id}</span>
+                        <span class="text-xs text-slate-400">${tx.date}</span>
+                      </td>
+                      <td class="py-3.5 px-4 font-medium text-slate-900">${tx.party}</td>
+                      <td class="py-3.5 px-4">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${tx.category}</span>
+                      </td>
+                      <td class="py-3.5 px-4 text-slate-600 max-w-xs truncate" title="${tx.desc}">${tx.desc}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">${getStatusBadge(tx.status)}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums ${tx.flow === 'inflow' ? 'text-emerald-600' : 'text-slate-900'}">
+                        ${formatMoney(tx.amount, true, tx.flow)}
+                      </td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                          ${tx.status !== 'Paid' ? `
+                            <button onclick="markTransactionPaid('${tx.id}')" title="Mark as Paid / Settled" class="px-2 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 rounded-md transition-colors">
+                              Settle
+                            </button>
+                          ` : ''}
+                          <button onclick="deleteTransaction('${tx.id}')" title="Delete Entry" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-md transition-colors">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                              <path stroke-linecap="round" stroke-linejoin="round" d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0" />
+                            </svg>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Table Footer Summary -->
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600">
+              <span>Showing <strong>${filteredTxs.length}</strong> of <strong>${allDeptTxs.length}</strong> ${dept.name.toLowerCase()} records</span>
+              <div class="flex items-center gap-4 font-mono">
+                <span>Inflows: <strong class="text-emerald-600">${formatMoney(totalIn)}</strong></span>
+                <span>Outflows: <strong class="text-slate-900">${formatMoney(totalOut)}</strong></span>
+                <span>Net: <strong class="${netDept >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatMoney(netDept, true, netDept >= 0 ? 'inflow' : 'outflow')}</strong></span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function handleSearchInput(val) {
+      state.searchQuery = val;
+      renderWorkspace();
+    }
+
+    function setStatusFilter(status) {
+      state.statusFilter = status;
+      renderWorkspace();
+    }
+
+    // ==========================================
+    // 7. LEDGER CRUD & MODAL ACTIONS
+    // ==========================================
+    function openTransactionModal() {
+      const modal = document.getElementById('tx-modal');
+      const deptSelect = document.getElementById('form-dept');
+      const dateInput = document.getElementById('form-date');
+
+      if (state.activeDept !== 'home') {
+        deptSelect.value = state.activeDept;
+      }
+
+      dateInput.value = new Date().toISOString().split('T')[0];
+      updateModalFieldsForDept();
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTransactionModal() {
+      const modal = document.getElementById('tx-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      document.getElementById('tx-form').reset();
+    }
+
+    function updateModalFieldsForDept() {
+      const selectedDeptId = document.getElementById('form-dept').value;
+      const dept = DEPARTMENTS[selectedDeptId];
+      if (!dept) return;
+
+      document.getElementById('modal-title').textContent = `${dept.addBtnText} (${dept.name})`;
+      document.getElementById('form-flow').value = dept.defaultFlow;
+      document.getElementById('label-party').textContent = dept.partyLabel;
+      document.getElementById('form-party').placeholder = dept.partyPlaceholder;
+      document.getElementById('label-category').textContent = dept.categoryLabel;
+      document.getElementById('form-category').placeholder = dept.categoryPlaceholder;
+      document.getElementById('label-amount').textContent = `Amount (${state.currency})`;
+    }
+
+    function handleTransactionSubmit(e) {
+      e.preventDefault();
+      const deptId = document.getElementById('form-dept').value;
+      const flow = document.getElementById('form-flow').value;
+      const party = document.getElementById('form-party').value.trim();
+      const category = document.getElementById('form-category').value.trim();
+      const desc = document.getElementById('form-desc').value.trim();
+      const rawAmount = parseFloat(document.getElementById('form-amount').value);
+      const date = document.getElementById('form-date').value;
+      const status = document.getElementById('form-status').value;
+
+      if (!rawAmount || rawAmount <= 0) return;
+
+      const amountKES = state.currency === 'KES' ? rawAmount : Math.round(rawAmount * state.usdRate);
+
+      const prefixMap = {
+        sales: 'TX-1',
+        procurement: 'TX-2',
+        maintenance: 'TX-3',
+        credit: 'TX-4',
+        expense: 'TX-5',
+        milling: 'TX-6',
+        payroll: 'TX-7'
+      };
+      const randomNum = Math.floor(100 + Math.random() * 899);
+      const newId = `${prefixMap[deptId] || 'TX-9'}${randomNum}`;
+
+      const newTx = {
+        id: newId,
+        dept: deptId,
+        flow,
+        party,
+        category,
+        desc,
+        amount: amountKES,
+        date,
+        status
+      };
+
+      state.transactions.unshift(newTx);
+      saveState();
+      closeTransactionModal();
+      renderSidebar();
+      renderWorkspace();
+      showToast(`Saved ${newId} to ${DEPARTMENTS[deptId].name} ledger`);
+    }
+
+    function markTransactionPaid(txId) {
+      const tx = state.transactions.find(t => t.id === txId);
+      if (tx) {
+        tx.status = 'Paid';
+        saveState();
+        renderSidebar();
+        renderWorkspace();
+        showToast(`Entry ${txId} marked as Paid`);
+      }
+    }
+
+    function deleteTransaction(txId) {
+      state.transactions = state.transactions.filter(t => t.id !== txId);
+      saveState();
+      renderSidebar();
+      renderWorkspace();
+      showToast(`Removed entry ${txId}`);
+    }
+
+    // ==========================================
+    // 8. INITIALIZE APP
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      updateHeader();
+      renderSidebar();
+      renderWorkspace();
+    });
+  </script>
+</body>
+</html>
