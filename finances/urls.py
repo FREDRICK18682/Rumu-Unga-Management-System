@@ -2,6 +2,7 @@ from django.urls import path
 from .views import (FinanceProcurementSyncAPIView,
                     FinanceMaintenanceSyncAPIView,
                     FinanceSalesSyncAPIView,
+                    FinanceCreditSyncAPIView,
                      finances_view)
 
 app_name = "finances"
@@ -23,4 +24,7 @@ urlpatterns = [
         FinanceSalesSyncAPIView.as_view(),
         name="finance-sales-item",
     ),
+    path("api/credit-items/", 
+    FinanceCreditSyncAPIView.as_view(),
+    name="finance_credit_items"),
 ]

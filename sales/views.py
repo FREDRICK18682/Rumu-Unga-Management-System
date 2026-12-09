@@ -733,65 +733,72 @@ class ProcessSizedBaleSaleAPIView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+from rest_framework.response import Response
+from rest_framework.views import APIView
 
 
-class SendSalesToFinancesAPIView(APIView):
-    """Pick sales bale records and send them to the finances app."""
+class SalesFinanceFeedAPIView(APIView):
+    """Returns paid sales bale records for the finances app."""
 
     def get(self, request):
-        raw_start = request.query_params.get("start_date")
-        raw_end = request.query_params.get("end_date")
-        include_unpaid = _parse_bool(request.query_params.get("include_unpaid"), True)
-
-        start_date = parse_date(raw_start) if raw_start else None
-        end_date = parse_date(raw_end) if raw_end else None
-        if raw_start and start_date is None:
-            return Response(
-                {"error": "Invalid start_date format. Use YYYY-MM-DD."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if raw_end and end_date is None:
-            return Response(
-                {"error": "Invalid end_date format. Use YYYY-MM-DD."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        start_str = request.query_params.get("start_date")
+        end_str = request.query_params.get("end_date")
+        start_date = parse_date(start_str) if start_str else None
+        end_date = parse_date(end_str) if end_str else None
 
         payload = _build_sales_finance_payload(
             start_date=start_date,
             end_date=end_date,
-            include_unpaid=include_unpaid,
+            include_unpaid=False,
         )
         return Response(payload, status=status.HTTP_200_OK)
+class SendSalesToFinancesAPIView(APIView):
+    """Pick paid sales bale records and send them to the finances app."""
 
-    def post(self, request):
-        raw_start = request.data.get("start_date")
-        raw_end = request.data.get("end_date")
-        include_unpaid = _parse_bool(request.data.get("include_unpaid"), True)
+    def _parse_date_range(self, request):
+        source = request.query_params if request.method == "GET" else request.data
+        raw_start = source.get("start_date")
+        raw_end = source.get("end_date")
 
         start_date = parse_date(str(raw_start)) if raw_start else None
         end_date = parse_date(str(raw_end)) if raw_end else None
+
         if raw_start and start_date is None:
-            return Response(
+            return None, None, Response(
                 {"error": "Invalid start_date format. Use YYYY-MM-DD."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
         if raw_end and end_date is None:
-            return Response(
+            return None, None, Response(
                 {"error": "Invalid end_date format. Use YYYY-MM-DD."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        payload = _build_sales_finance_payload(
-            start_date=start_date,
-            end_date=end_date,
-            include_unpaid=include_unpaid,
-        )
+        return start_date, end_date, None
 
-        finances_url = (
-            request.data.get("target_url")
+    def _resolve_finances_url(self, request):
+        source = request.query_params if request.method == "GET" else request.data
+        return (
+            source.get("target_url")
             or getattr(settings, "FINANCES_SALES_API_URL", None)
             or "http://127.0.0.1:8000/finances/api/sales-items/"
         )
+
+    def get(self, request):
+        return self.post(request)
+
+    def post(self, request):
+        start_date, end_date, error_response = self._parse_date_range(request)
+        if error_response:
+            return error_response
+
+        payload = _build_sales_finance_payload(
+            start_date=start_date,
+            end_date=end_date,
+            include_unpaid=False,
+        )
+
+        finances_url = self._resolve_finances_url(request)
 
         headers = {"Content-Type": "application/json"}
         api_key = getattr(settings, "FINANCES_API_KEY", None) or getattr(

@@ -168,5 +168,6 @@ CREDIT_APP_INGEST_URL = "http://127.0.0.1:8000/credits/api/credits/ingest/"
 SALES_BALE_STOCK_URL = "http://127.0.0.1:8000/sales/api/receive-bale-stock/"
 PROCUREMENT_FINANCE_API_URL = "http://127.0.0.1:8000/procurement/api/procurementfinance"
 MAINTENANCE_TARGET_API_URL = "http://127.0.0.1:8000/finances/api/maintenance-feed/"
-FINANCES_SALES_API_URL = "http://127.0.0.1:8000/finances/api/sales-items/"
+SALES_FINANCE_API_URL = "http://127.0.0.1:8000/sales/api/finance-feed/"
+CREDIT_FINANCE_API_URL = "http://127.0.0.1:8000/credits/api/finance-feed/"
 CREDIT_API_KEY = 'change-this-shared-secret'

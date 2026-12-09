@@ -199,7 +199,8 @@ def get_paper_stock_by_type(paper_type: str) -> int:
     )
     return int(total)
 
-#API to reducs the packaging papers base on type of bale
+
+# API to reduce the packaging papers based on type of bale
 def consume_papers_for_bales(number_of_bales: int, bale_type: str, date_used=None) -> dict:
     bales_count = int(number_of_bales)
     if bales_count <= 0:
@@ -247,7 +248,8 @@ def consume_papers_for_bales(number_of_bales: int, bale_type: str, date_used=Non
         "remaining_stock": new_stock,
     }
 
-# an APi to reduces the packaging bags 
+
+# API to reduce the packaging bags
 def consume_bags_for_bales(number_of_bales: int) -> dict:
     bales_count = int(number_of_bales)
     if bales_count <= 0:
@@ -290,13 +292,14 @@ def consume_bags_for_bales(number_of_bales: int) -> dict:
         "remaining_stock": new_stock,
     }
 
+
 class ProcurementFinanceAPIView(APIView):
     """
-    Returns MaizeProcurement and PackagingProcurement (papers) records formatted
-    for consumption by the `finances` app.
+    Returns all MaizeProcurement and PackagingProcurement (papers and bags)
+    records formatted for consumption by the `finances` app.
     Optional query params:
-      - start_date: YYYY-MM-DD
-      - end_date: YYYY-MM-DD
+- start_date: YYYY-MM-DD
+- end_date: YYYY-MM-DD
     """
 
     def get(self, request):
@@ -304,14 +307,14 @@ class ProcurementFinanceAPIView(APIView):
         end_date = request.query_params.get("end_date")
 
         maize_qs = MaizeProcurement.objects.all()
-        papers_qs = PackagingProcurement.objects.filter(number_of_papers__gt=0)
+        pkg_qs = PackagingProcurement.objects.all()
 
         if start_date:
             maize_qs = maize_qs.filter(date_bought__gte=start_date)
-            papers_qs = papers_qs.filter(date_bought__gte=start_date)
+            pkg_qs = pkg_qs.filter(date_bought__gte=start_date)
         if end_date:
             maize_qs = maize_qs.filter(date_bought__lte=end_date)
-            papers_qs = papers_qs.filter(date_bought__lte=end_date)
+            pkg_qs = pkg_qs.filter(date_bought__lte=end_date)
 
         maize_items = [
             {
@@ -329,41 +332,68 @@ class ProcurementFinanceAPIView(APIView):
             for row in maize_qs.order_by("-date_bought", "-id")
         ]
 
-        paper_items = [
-            {
-                "id": f"papers-{row.id}",
-                "source_model": "PackagingProcurement",
-                "source_id": row.id,
-                "item_name": f"{(row.type_of_papers or 'Packaging').upper()} Papers",
-                "category": "Papers",
-                "paper_type": (row.type_of_papers or "").upper(),
-                "number_of_items": row.number_of_papers,
-                "unit": "papers",
-                "cost": str(row.cost_of_papers),
-                "date_bought": row.date_bought.isoformat(),
-                "created_at": row.created_at.isoformat() if row.created_at else None,
-            }
-            for row in papers_qs.order_by("-date_bought", "-id")
-        ]
+        paper_items = []
+        bag_items = []
+
+        for row in pkg_qs.order_by("-date_bought", "-id"):
+            paper_type = (row.type_of_papers or "").strip().upper()
+            has_paper_data = (
+                bool(paper_type)
+                or (row.number_of_papers or 0) > 0
+                or (row.cost_of_papers or Decimal("0.00")) > Decimal("0.00")
+            )
+            if has_paper_data:
+                paper_items.append({
+                    "id": f"papers-{row.id}",
+                    "source_model": "PackagingProcurement",
+                    "source_id": row.id,
+                    "item_name": f"{paper_type} Papers".strip(),
+                    "category": "Papers",
+                    "paper_type": paper_type,
+                    "number_of_items": row.number_of_papers or 0,
+                    "unit": "papers",
+                    "cost": str(row.cost_of_papers or Decimal("0.00")),
+                    "date_bought": row.date_bought.isoformat(),
+                    "created_at": row.created_at.isoformat() if row.created_at else None,
+                })
+
+            has_bag_data = (row.number_of_bags or 0) > 0 or (row.cost_of_bags or Decimal("0.00")) > Decimal("0.00")
+            if has_bag_data:
+                bag_items.append({
+                    "id": f"bags-{row.id}",
+                    "source_model": "PackagingProcurement",
+                    "source_id": row.id,
+                    "item_name": "Packaging Bags",
+                    "category": "Packaging Bags",
+                    "number_of_items": row.number_of_bags or 0,
+                    "unit": "bags",
+                    "cost": str(row.cost_of_bags or Decimal("0.00")),
+                    "date_bought": row.date_bought.isoformat(),
+                    "created_at": row.created_at.isoformat() if row.created_at else None,
+                })
 
         combined = sorted(
-            maize_items + paper_items,
+            maize_items + paper_items + bag_items,
             key=lambda x: (x["date_bought"], x["source_id"]),
             reverse=True,
         )
 
         total_maize_cost = sum((Decimal(x["cost"]) for x in maize_items), Decimal("0.00"))
         total_papers_cost = sum((Decimal(x["cost"]) for x in paper_items), Decimal("0.00"))
+        total_bags_cost = sum((Decimal(x["cost"]) for x in bag_items), Decimal("0.00"))
 
         return Response(
             {
                 "results": combined,
+                "items": combined,
                 "maize": maize_items,
                 "papers": paper_items,
+                "bags": bag_items,
                 "summary": {
                     "total_maize_cost": str(total_maize_cost),
                     "total_papers_cost": str(total_papers_cost),
-                    "total_procurement_cost": str(total_maize_cost + total_papers_cost),
+                    "total_bags_cost": str(total_bags_cost),
+                    "total_procurement_cost": str(total_maize_cost + total_papers_cost + total_bags_cost),
                     "count": len(combined),
                 },
             },

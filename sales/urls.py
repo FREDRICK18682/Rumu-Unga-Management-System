@@ -4,7 +4,7 @@ from .views import (sale_home, PaidBalesRecordsAPIView,
                     ProcessSizedBaleSaleAPIView, ProcessBaleSalePaymentAPIView, 
                     ReceiveBaleStockAPIView, SendUnpaidBalesCreditAPIView, 
                     RecordsOfUnpaidBalesAPIView, DailySalesSummeryAPiView,
-                    SendSalesToFinancesAPIView)
+                    SendSalesToFinancesAPIView, SalesFinanceFeedAPIView)
 
 app_name = 'sale'  
 
@@ -35,4 +35,7 @@ urlpatterns = [
     path("api/send-to-finances/", 
          SendSalesToFinancesAPIView.as_view(), 
          name="api-send-to-finances"),
+    path("api/finance-feed/", 
+         SalesFinanceFeedAPIView.as_view(), 
+         name="finance-feed"),
 ]

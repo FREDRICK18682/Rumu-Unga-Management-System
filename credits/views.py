@@ -1,12 +1,15 @@
+import json
 import re
 from decimal import Decimal, InvalidOperation
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
 from django.conf import settings
 from django.db import transaction
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.utils.dateparse import parse_date
 from rest_framework import status
-from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -37,6 +40,174 @@ def parse_decimal_or_none(value):
         return Decimal(match.group(0))
     except InvalidOperation:
         return None
+
+
+def _build_credit_finance_records(start_date=None, end_date=None):
+    credit_qs = Credit.objects.all().order_by("-date", "-id")
+    cleared_qs = ClearedCredit.objects.select_related("credit").all().order_by("-date", "-id")
+
+    if start_date:
+        credit_qs = credit_qs.filter(date__gte=start_date)
+        cleared_qs = cleared_qs.filter(date__gte=start_date)
+    if end_date:
+        credit_qs = credit_qs.filter(date__lte=end_date)
+        cleared_qs = cleared_qs.filter(date__lte=end_date)
+
+    records = []
+
+    for c in credit_qs:
+        orig = Decimal(str(c.original_amount or "0.00")).quantize(Decimal("0.01"))
+        paid = Decimal(str(c.paid_amount or "0.00")).quantize(Decimal("0.01"))
+        bal = max(Decimal("0.00"), (orig - paid).quantize(Decimal("0.01")))
+        is_cleared = bal <= Decimal("0.00")
+
+        records.append({
+            "id": f"credit-{c.id}",
+            "credit_id": c.id,
+            "date": c.date.isoformat() if c.date else "",
+            "customer_name": getattr(c, "customer_name", "") or "Customer",
+            "phone_number": getattr(c, "phone_number", "") or "",
+            "source": c.source or SOURCE_LABELS.get(c.source_type, c.source_type),
+            "original_amount": str(orig),
+            "paid_so_far": str(paid),
+            "balance": str(bal),
+            "status": "Paid" if is_cleared else "Outstanding",
+        })
+
+    for cl in cleared_qs:
+        parent = cl.credit
+        orig = Decimal(
+            str(cl.original_amount or (parent.original_amount if parent else "0.00"))
+        ).quantize(Decimal("0.01"))
+        paid_this_tx = Decimal(str(cl.paid_amount or "0.00")).quantize(Decimal("0.01"))
+        remain = Decimal(str(cl.remain_amount or "0.00")).quantize(Decimal("0.01"))
+        total_paid = Decimal(str(parent.paid_amount if parent else paid_this_tx)).quantize(Decimal("0.01"))
+        is_fully_paid = remain <= Decimal("0.00")
+
+        records.append({
+            "id": f"cleared-{cl.id}",
+            "credit_id": parent.id if parent else None,
+            "date": cl.date.isoformat() if cl.date else "",
+            "customer_name": (
+                getattr(cl, "customer_name", "")
+                or (getattr(parent, "customer_name", "") if parent else "")
+                or "Customer"
+            ),
+            "phone_number": (
+                getattr(cl, "phone_number", "")
+                or (getattr(parent, "phone_number", "") if parent else "")
+                or ""
+            ),
+            "source": cl.sources or (parent.source if parent else "Credit"),
+            "original_amount": str(orig),
+            "paid_so_far": str(total_paid),
+            "balance": str(remain),
+            "status": "Paid" if is_fully_paid else "Partial",
+        })
+
+    records.sort(key=lambda r: r["date"], reverse=True)
+
+    outstanding_credit = sum(
+        (Decimal(r["balance"]) for r in records if r["status"] != "Paid"),
+        Decimal("0.00"),
+    ).quantize(Decimal("0.01"))
+
+    paid_credit = sum(
+        (Decimal(r["paid_so_far"]) for r in records if r["status"] == "Paid"),
+        Decimal("0.00"),
+    ).quantize(Decimal("0.01"))
+
+    outstanding_count = sum(1 for r in records if r["status"] != "Paid")
+    paid_count = sum(1 for r in records if r["status"] == "Paid")
+
+    return {
+        "outstanding_credit": str(outstanding_credit),
+        "paid_credit": str(paid_credit),
+        "outstanding_count": outstanding_count,
+        "paid_count": paid_count,
+        "count": len(records),
+        "records": records,
+    }
+
+
+def send_credits_to_finance(start_date=None, end_date=None, finance_url=None):
+    """Sends credit records from the credits app to the finance app via POST."""
+    target_url = finance_url or getattr(
+        settings,
+        "FINANCE_CREDIT_SYNC_API_URL",
+        "http://127.0.0.1:8000/finances/api/credit-items/",
+    )
+    payload = _build_credit_finance_records(start_date=start_date, end_date=end_date)
+    body = json.dumps(payload).encode("utf-8")
+
+    headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    api_key = getattr(settings, "FINANCE_API_KEY", None) or getattr(settings, "CREDIT_API_KEY", None)
+    if api_key:
+        headers["X-API-Key"] = api_key
+
+    req = Request(target_url, data=body, headers=headers, method="POST")
+    try:
+        with urlopen(req, timeout=10) as resp:
+            raw = resp.read().decode("utf-8")
+            return json.loads(raw) if raw else {"status": resp.status}
+    except HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Finance API returned HTTP {exc.code}: {detail}") from exc
+    except URLError as exc:
+        raise RuntimeError(f"Could not reach Finance API at {target_url}: {exc.reason}") from exc
+
+
+class SendCreditToFinanceAPIView(APIView):
+    """POST/GET endpoint in credits app that sends credit data to the finance app."""
+
+    def _handle_send(self, request):
+        source_data = request.data if request.method == "POST" else request.query_params
+        start_raw = str(source_data.get("start_date") or "").strip()
+        end_raw = str(source_data.get("end_date") or "").strip()
+        finance_url = str(source_data.get("finance_url") or "").strip() or None
+
+        start_date = parse_date(start_raw) if start_raw else None
+        end_date = parse_date(end_raw) if end_raw else None
+
+        if start_raw and not start_date:
+            return Response(
+                {"sent": False, "error": "Invalid start_date. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if end_raw and not end_date:
+            return Response(
+                {"sent": False, "error": "Invalid end_date. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            finance_response = send_credits_to_finance(
+                start_date=start_date,
+                end_date=end_date,
+                finance_url=finance_url,
+            )
+            return Response(
+                {
+                    "sent": True,
+                    "count": finance_response.get("count", 0) if isinstance(finance_response, dict) else 0,
+                    "finance_response": finance_response,
+                },
+                status=status.HTTP_200_OK,
+            )
+        except RuntimeError as exc:
+            return Response(
+                {"sent": False, "error": str(exc)},
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+    def post(self, request):
+        return self._handle_send(request)
+
+    def get(self, request):
+        return self._handle_send(request)
 
 
 class ReceiveCreditAPIView(APIView):
@@ -206,6 +377,8 @@ class CreditListAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
+
 class ClearedCreditListAPIView(APIView):
     def get(self, request):
         queryset = ClearedCredit.objects.all().order_by("-date", "-id")
@@ -217,6 +390,7 @@ class ClearedCreditListAPIView(APIView):
             },
             status=status.HTTP_200_OK,
         )
+
 
 class ClearCreditAPIView(APIView):
     def post(self, request, pk):
@@ -314,6 +488,7 @@ class ClearCreditAPIView(APIView):
         payload["phone_number"] = phone_number
         payload["cleared_record"] = ClearedCreditSerializer(cleared_entry).data
         return Response(payload, status=status.HTTP_200_OK)
+
 
 class CreditPayAPIView(APIView):
     def post(self, request, pk):
