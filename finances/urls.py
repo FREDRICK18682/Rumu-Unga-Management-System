@@ -1,8 +1,26 @@
 from django.urls import path
-from . import views
+from .views import (FinanceProcurementSyncAPIView,
+                    FinanceMaintenanceSyncAPIView,
+                    FinanceSalesSyncAPIView,
+                     finances_view)
 
 app_name = "finances"
 
 urlpatterns = [
-    path("", views.finances_view, name="index"),
+    path("", finances_view, name="index"),
+    path(
+        "api/procurement-items/", 
+        FinanceProcurementSyncAPIView.as_view(), 
+        name="finance-procurement-items",
+        ),
+    path(
+        "api/maintenance-items/",
+        FinanceMaintenanceSyncAPIView.as_view(),
+        name="finance-maintenance-items",
+    ),
+    path(
+        "api/sales-items/",
+        FinanceSalesSyncAPIView.as_view(),
+        name="finance-sales-item",
+    ),
 ]

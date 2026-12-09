@@ -1,10 +1,15 @@
 import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
+
+from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.dateparse import parse_date
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
+import requests
+
 from inventory.models import CompanyMachinery
 from .models import Maintenance
 
@@ -69,6 +74,36 @@ def _is_received_record(record):
 
     task_lower = (record.task or "").strip().lower()
     return "— filed " in task_lower or task_lower.startswith(("repair", "service"))
+
+
+def _serialize_maintenance_record(record):
+    labour = record.labour_cost if record.labour_cost is not None else Decimal("0.00")
+    part = record.part_cost if record.part_cost is not None else Decimal("0.00")
+    total = labour + part
+    record_date = (
+        record.completion_date
+        or record.date_filed
+        or (record.updated_at.date() if record.updated_at else None)
+    )
+
+    return {
+        "id": record.id,
+        "machineId": record.machine_id,
+        "machineName": record.machine.machinery_name if record.machine else "",
+        "code": f"MCH-{record.machine_id:03d}",
+        "task": record.task,
+        "maintenanceType": record.maintenance_type
+        or _normalize_maintenance_type("", record.task, record.repaired_part),
+        "repairedPart": record.repaired_part or "",
+        "dateFiled": record.date_filed.isoformat() if record.date_filed else "",
+        "completionDate": record.completion_date.isoformat() if record.completion_date else "",
+        "recordDate": record_date.isoformat() if record_date else "",
+        "labourCost": str(labour),
+        "partCost": str(part),
+        "totalCost": str(total),
+        "technician": record.technician or "Unassigned",
+        "status": record.status,
+    }
 
 
 @require_GET
@@ -143,6 +178,119 @@ def maintenance_dashboard_data(request):
         {
             "pendingReceipt": pending_receipt,
             "machines": machines_data,
+        }
+    )
+
+
+@require_GET
+def maintenance_export_api(request):
+    """
+    Returns maintenance records (optionally filtered by status, date,
+    start_date, or end_date) with labour, part, and total costs.
+    """
+    queryset = Maintenance.objects.select_related("machine").order_by("-updated_at")
+
+    status_filter = str(request.GET.get("status", "")).strip().lower()
+    if status_filter in STATUS_MAP:
+        queryset = queryset.filter(status=STATUS_MAP[status_filter])
+
+    exact_date = parse_date(str(request.GET.get("date", "")).strip())
+    start_date = parse_date(str(request.GET.get("start_date", "")).strip())
+    end_date = parse_date(str(request.GET.get("end_date", "")).strip())
+
+    results = []
+    total_labour = Decimal("0.00")
+    total_part = Decimal("0.00")
+    total_cost = Decimal("0.00")
+
+    for record in queryset:
+        serialized = _serialize_maintenance_record(record)
+        rec_date_str = serialized["recordDate"]
+        rec_date = parse_date(rec_date_str) if rec_date_str else None
+
+        if exact_date and rec_date != exact_date:
+            continue
+        if start_date and (not rec_date or rec_date < start_date):
+            continue
+        if end_date and (not rec_date or rec_date > end_date):
+            continue
+
+        labour = Decimal(serialized["labourCost"])
+        part = Decimal(serialized["partCost"])
+        cost = Decimal(serialized["totalCost"])
+
+        total_labour += labour
+        total_part += part
+        total_cost += cost
+        results.append(serialized)
+
+    return JsonResponse(
+        {
+            "count": len(results),
+            "summary": {
+                "totalLabourCost": str(total_labour),
+                "totalPartCost": str(total_part),
+                "totalCost": str(total_cost),
+            },
+            "results": results,
+        }
+    )
+
+ # The API that send data to the finance app
+@csrf_exempt
+@require_POST
+def send_maintenance_to_financ_app(request):
+    """
+    Picks maintenance records and sends them via HTTP POST to another app's
+    receiver endpoint configured in MAINTENANCE_TARGET_API_URL.
+    """
+    target_url = getattr(settings, "MAINTENANCE_TARGET_API_URL", "").strip()
+    if not target_url:
+        return JsonResponse(
+            {"error": "MAINTENANCE_TARGET_API_URL is not configured in settings.py."},
+            status=400,
+        )
+
+    try:
+        body = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        body = {}
+
+    record_id = body.get("record_id")
+    if record_id:
+        records = Maintenance.objects.select_related("machine").filter(pk=record_id)
+    else:
+        records = Maintenance.objects.select_related("machine").order_by("-updated_at")
+
+    payload_items = [_serialize_maintenance_record(r) for r in records]
+    total_cost = sum((Decimal(item["totalCost"]) for item in payload_items), Decimal("0.00"))
+
+    outbound_payload = {
+        "source_app": "maintenances",
+        "count": len(payload_items),
+        "totalCost": str(total_cost),
+        "records": payload_items,
+    }
+
+    try:
+        resp = requests.post(target_url, json=outbound_payload, timeout=10)
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        return JsonResponse(
+            {
+                "sent": False,
+                "error": f"Failed to send data to target app: {exc}",
+            },
+            status=502,
+        )
+
+    return JsonResponse(
+        {
+            "sent": True,
+            "target_url": target_url,
+            "count": len(payload_items),
+            "totalCost": str(total_cost),
+            "target_status": resp.status_code,
         }
     )
 

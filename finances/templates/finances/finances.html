@@ -60,6 +60,10 @@
 </head>
 <body class="antialiased selection:bg-indigo-100 selection:text-indigo-900 overflow-x-hidden overflow-y-auto">
 
+  <!-- ===================================================================== -->
+  <!-- MODEL: Shell & Navigation Layout                                      -->
+  <!-- ===================================================================== -->
+
   <!-- Mobile Sidebar Backdrop -->
   <div id="mobile-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-30 hidden lg:hidden transition-opacity"></div>
 
@@ -89,10 +93,18 @@
         <div>
           <p class="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">Overview</p>
           <nav class="space-y-1">
+            <a href="{% url 'Home:index' %}" data-nav="home-btn" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors">
+              <span class="flex items-center gap-3">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                </svg>
+                <span>Home</span>
+              </span>
+            </a>
             <button data-nav="home" onclick="switchDepartment('home')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors">
               <span class="flex items-center gap-3">
                 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 0 0 1 13.5 18v-2.25Z" />
                 </svg>
                 <span>Dashboard</span>
               </span>
@@ -130,6 +142,10 @@
     </div>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- MODEL: Shared Modals & Toast Feedback                                 -->
+  <!-- ===================================================================== -->
+
   <!-- Full Record / Payment Processing Modal -->
   <div id="record-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs" onclick="if(event.target === this) closeRecordModal()">
     <div id="record-modal-content" class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden fade-in"></div>
@@ -141,7 +157,14 @@
     <span id="toast-msg">Ledger updated</span>
   </div>
 
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 1: Configuration, Seed Data & State Store              -->
+  <!-- ===================================================================== -->
   <script>
+    const FINANCE_PROCUREMENT_API_URL = '/finances/api/procurement-items/';
+    const FINANCE_MAINTENANCE_API_URL = '/finances/api/maintenance-items/';
+    const FINANCE_SALES_API_URL = '/finances/api/sales-items/';
+
     const DEPARTMENTS = {
       procurement: {
         id: 'procurement',
@@ -150,7 +173,7 @@
         budget: 1800000,
         defaultFlow: 'outflow',
         partyLabel: 'Supplier / Vendor',
-        categoryLabel: 'Procurement Item',
+        categoryLabel: 'Item Name',
         accent: 'blue',
         icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />`
       },
@@ -163,7 +186,7 @@
         partyLabel: 'Technician / Contractor',
         categoryLabel: 'Machine',
         accent: 'amber',
-        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008Z" />`
+        icon: `<path stroke-linecap="round" stroke-linejoin="round" d="M11.42 15.17 17.25 21A2.652 2.652 0 0 0 21 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 1 1-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 0 0 4.486-6.336l-3.276 3.277a3.004 3.004 0 0 1-2.25-2.25l3.276-3.276a4.5 4.5 0 0 0-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437 1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v.008Z" />`
       },
       sales: {
         id: 'sales',
@@ -243,12 +266,6 @@
       { id: 'TX-1043', dept: 'sales', flow: 'inflow', party: 'Baricho Traders Hub', category: '1kg Bales', baleSize: '1kg', balesCount: 4, clearedUnpaid: true, desc: 'Cleared Unpaid Invoice #INV-8812 — 4 Bales (1kg)', amount: 4800, date: '2026-12-03', status: 'Paid' },
       { id: 'TX-1044', dept: 'sales', flow: 'inflow', party: 'Mount Kenya Distributors', category: '2kg Bales', baleSize: '2kg', balesCount: 2, clearedUnpaid: true, desc: 'Cleared Unpaid Invoice #INV-8815 — 2 Bales (2kg)', amount: 2600, date: '2026-11-29', status: 'Paid' },
       { id: 'TX-1045', dept: 'sales', flow: 'inflow', party: 'Sagana Retail Mart', category: '1kg Bales', baleSize: '1kg', balesCount: 620, clearedUnpaid: false, desc: 'Invoice #INV-8835 — 620 Bales (1kg)', amount: 744000, date: '2026-12-07', status: 'Paid' },
-      { id: 'TX-2011', dept: 'procurement', flow: 'outflow', party: 'Trans-Nzoia Grain Growers', category: 'Maize Bags Bought', desc: 'PO #PO-551 — 320 Bags Grade-1 Dry Maize', amount: 1120000, date: '2026-12-06', status: 'Paid' },
-      { id: 'TX-2012', dept: 'procurement', flow: 'outflow', party: 'East Africa Packaging Ltd', category: 'Packaging Bags', desc: 'PO #PO-554 — 15,000 Woven Bulk Packaging Bags', amount: 285000, date: '2026-12-04', status: 'Approved' },
-      { id: 'TX-2013', dept: 'procurement', flow: 'outflow', party: 'Rift Valley Paper Mills', category: '1kg Papers', desc: 'PO #PO-558 — 20,000 Printed 1kg Khaki Paper Bags', amount: 142000, date: '2026-12-02', status: 'Pending' },
-      { id: 'TX-2014', dept: 'procurement', flow: 'outflow', party: 'Rift Valley Paper Mills', category: '2kg Papers', desc: 'PO #PO-561 — 25,000 Printed 2kg Khaki Paper Bags', amount: 196000, date: '2026-12-05', status: 'Paid' },
-      { id: 'TX-2015', dept: 'procurement', flow: 'outflow', party: 'Mwea Grain Aggregators', category: 'Maize Bags Bought', desc: 'PO #PO-564 — 140 Bags White Maize Intake', amount: 490000, date: '2026-11-28', status: 'Paid' },
-      { id: 'TX-2016', dept: 'procurement', flow: 'outflow', party: 'Apex Poly & Sacks', category: 'Packaging Bags', desc: 'PO #PO-567 — 10,000 Bale Master Packaging Bags', amount: 165000, date: '2026-11-25', status: 'Paid' },
       { id: 'TX-3004', dept: 'maintenance', flow: 'outflow', party: 'Bühler Certified Techs', category: 'Roller Mill #1', desc: 'Fluting & Bearing Replacement Overhaul', amount: 165000, date: '2026-12-05', status: 'Paid' },
       { id: 'TX-3005', dept: 'maintenance', flow: 'outflow', party: 'Kerugoya Hydraulics & Spares', category: 'Conveyor Belt System', desc: 'Elevator Bucket & Drive Belt Replacement', amount: 74500, date: '2026-12-02', status: 'Pending' },
       { id: 'TX-3006', dept: 'maintenance', flow: 'outflow', party: 'PowerGen Services', category: '350kVA Standby Generator', desc: 'Scheduled 500-Hour Filter & Oil Service', amount: 48000, date: '2026-11-28', status: 'Paid' },
@@ -279,7 +296,7 @@
       { id: 'TX-7004', dept: 'payroll', flow: 'outflow', party: 'Faith Njeri', category: 'Sales Commission', desc: 'EMP-004 — Partial sales commission payout', amount: 15000, date: '2026-12-06', status: 'Partial' }
     ];
 
-    const STORAGE_KEY = 'fincore_erp_ledger_v12';
+    const STORAGE_KEY = 'fincore_erp_ledger_v14';
     let state = {
       activeDept: 'home',
       currency: 'KES',
@@ -300,39 +317,6 @@
     };
 
     let chartInstances = {};
-
-    function computeEmployeeEntitlement(emp, rates) {
-      const r = rates || state.payrollRates;
-      if (emp.payType === 'monthly') return Number(r.monthlyRate) || 0;
-      if (emp.payType === 'daily') return (Number(emp.daysWorked) || 0) * (Number(r.dailyRate) || 0);
-      if (emp.payType === 'sales') return (Number(emp.balesSold) || 0) * (Number(r.salesCommissionPerBale) || 0);
-      return Number(emp.baseEntitlement) || 0;
-    }
-
-    function recalculateAllEmployees() {
-      state.employees = state.employees.map(emp => {
-        const entitlement = computeEmployeeEntitlement(emp, state.payrollRates);
-        const paid = Math.max(0, Number(emp.amountPaid) || 0);
-        const balance = Math.max(0, entitlement - paid);
-        const overpayment = Math.max(0, paid - entitlement);
-        let status = 'Unpaid';
-        if (paid > 0 && balance === 0) {
-          status = 'Paid';
-        } else if (paid > 0 && balance > 0) {
-          status = 'Partial';
-        } else {
-          status = 'Unpaid';
-        }
-        return {
-          ...emp,
-          baseEntitlement: entitlement,
-          amountPaid: paid,
-          balance,
-          overpayment,
-          status
-        };
-      });
-    }
 
     function loadState() {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -360,7 +344,12 @@
         employees: state.employees
       }));
     }
+  </script>
 
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 2: Shared UI Helpers, Navigation & Modals            -->
+  <!-- ===================================================================== -->
+  <script>
     function formatMoney(amountKES, showSign = false, flow = 'inflow') {
       const formatted = new Intl.NumberFormat('en-US', {
         minimumFractionDigits: 0,
@@ -373,10 +362,6 @@
 
     function formatNumber(num) {
       return new Intl.NumberFormat('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(num);
-    }
-
-    function formatQty(qty, unit) {
-      return `${formatNumber(qty)} ${unit || 'kgs'}`;
     }
 
     function getStatusBadge(status) {
@@ -434,11 +419,16 @@
         `;
       }).join('');
 
-      const dashBtn = document.querySelector('[data-nav="home"]');
-      if (dashBtn) {
-        dashBtn.className = state.activeDept === 'home'
+      const homeBtn = document.querySelector('[data-nav="home-btn"]');
+      if (homeBtn) {
+        homeBtn.className = state.activeDept === 'home'
           ? 'nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors bg-indigo-600 text-white shadow-xs'
           : 'nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors text-slate-300 hover:bg-slate-800/80 hover:text-white';
+      }
+
+      const dashBtn = document.querySelector('[data-nav="home"]');
+      if (dashBtn) {
+        dashBtn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 text-sm font-medium rounded-lg transition-colors text-slate-300 hover:bg-slate-800/80 hover:text-white';
       }
     }
 
@@ -505,7 +495,7 @@
         <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
           <div>
             <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-300 block">Full Expense Record</span>
-            <h3 class="text-base font-bold mt-0.5">${tx.id} — ${tx.category}</h3>
+            <h3 class="text-base font-bold mt-0.5">${tx.id} — ${tx.itemName || tx.category}</h3>
           </div>
           <button onclick="closeRecordModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors">
             <i class="fa-solid fa-xmark text-lg"></i>
@@ -514,23 +504,23 @@
         <div class="p-6 space-y-4 text-sm">
           <div class="flex items-center justify-between p-4 rounded-xl bg-slate-50 border border-slate-200/80">
             <div>
-              <span class="text-xs font-medium text-slate-500 block">Amount of Money Spent</span>
+              <span class="text-xs font-medium text-slate-500 block">Cost</span>
               <span class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-0.5 block">${formatMoney(tx.amount)}</span>
             </div>
             <div>${getStatusBadge(tx.status)}</div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/40">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Date</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Date Bought</span>
               <span class="font-mono font-medium text-slate-900 mt-1 block">${tx.date}</span>
             </div>
             <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/40">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Type of Expense</span>
-              <span class="font-semibold text-slate-900 mt-1 block">${tx.category}</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Item Name</span>
+              <span class="font-semibold text-slate-900 mt-1 block">${tx.itemName || tx.category}</span>
             </div>
             <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/40">
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Payee / Vendor</span>
-              <span class="font-medium text-slate-900 mt-1 block">${tx.party}</span>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Number of Items</span>
+              <span class="font-mono font-semibold text-slate-900 mt-1 block">${tx.quantity != null ? formatNumber(tx.quantity) : '—'}</span>
             </div>
             <div class="p-3 rounded-xl border border-slate-100 bg-slate-50/40">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Department</span>
@@ -550,280 +540,6 @@
       modal.classList.add('flex');
     }
 
-    function openEmployeePaymentModal(empId) {
-      const emp = state.employees.find(e => e.id === empId);
-      if (!emp) return;
-
-      const modal = document.getElementById('record-modal');
-      const content = document.getElementById('record-modal-content');
-
-      const payTypeLabel = emp.payType === 'monthly'
-        ? 'Monthly'
-        : emp.payType === 'daily'
-          ? `Daily (${emp.daysWorked || 0} days @ ${formatMoney(state.payrollRates.dailyRate)}/day)`
-          : `Sales Commission (${emp.balesSold || 0} bales @ ${formatMoney(state.payrollRates.salesCommissionPerBale)}/bale)`;
-
-      const prevPaid = Number(emp.amountPaid) || 0;
-      const currentBalance = Math.max(0, (Number(emp.baseEntitlement) || 0) - prevPaid);
-      const initialStatus = emp.status === 'Paid' ? 'Paid' : emp.status === 'Partial' ? 'Partially Paid' : 'Unpaid';
-
-      content.innerHTML = `
-        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
-          <div>
-            <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-300 block">Process Employee Payment</span>
-            <h3 class="text-base font-bold mt-0.5">${emp.id} — ${emp.name}</h3>
-          </div>
-          <button onclick="closeRecordModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer">
-            <i class="fa-solid fa-xmark text-lg"></i>
-          </button>
-        </div>
-
-        <form id="employee-payment-form" onsubmit="submitEmployeePayment(event, '${emp.id}')" class="p-6 space-y-4 text-sm">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Employee ID</span>
-              <span class="font-mono font-semibold text-slate-900 mt-0.5 block">${emp.id}</span>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Full Name & Role</span>
-              <span class="font-semibold text-slate-900 mt-0.5 block">${emp.name} (${emp.role})</span>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Pay Basis</span>
-              <span class="font-medium text-slate-800 mt-0.5 block">${payTypeLabel}</span>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Previously Paid</span>
-              <span class="font-mono font-semibold text-emerald-700 mt-0.5 block">${formatMoney(prevPaid)}</span>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Total Amount to Be Paid</span>
-              <span class="font-mono font-bold text-slate-900 mt-0.5 block">${formatMoney(emp.baseEntitlement)}</span>
-            </div>
-            <div>
-              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Current Balance</span>
-              <span class="font-mono font-bold ${currentBalance > 0 ? 'text-amber-700' : 'text-emerald-700'} mt-0.5 block">${formatMoney(currentBalance)}</span>
-            </div>
-          </div>
-
-          <div>
-            <label for="pay-status-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Payment Status</label>
-            <select
-              id="pay-status-select"
-              onchange="handlePaymentStatusSelect(this.value, ${emp.baseEntitlement}, ${prevPaid}, ${currentBalance})"
-              class="w-full px-3.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
-            >
-              <option value="Paid" ${initialStatus === 'Paid' ? 'selected' : ''}>Paid</option>
-              <option value="Unpaid" ${initialStatus === 'Unpaid' ? 'selected' : ''}>Unpaid</option>
-              <option value="Partially Paid" ${initialStatus === 'Partially Paid' ? 'selected' : ''}>Partially Paid</option>
-            </select>
-            <p id="status-check-alert" class="hidden mt-1.5 text-xs font-medium text-rose-600"></p>
-          </div>
-
-          <div id="amount-paid-wrapper" class="space-y-2 ${initialStatus === 'Unpaid' ? 'hidden' : ''}">
-            <div class="flex items-center justify-between">
-              <label for="amount-paid-input" id="amount-paid-label" class="block text-xs font-semibold text-slate-700">
-                ${initialStatus === 'Partially Paid' ? 'Additional / Partial Payment Amount (KES)' : 'Amount Paid (KES)'}
-              </label>
-              <span id="balance-cap-hint" class="text-[11px] font-mono text-slate-500">
-                ${initialStatus === 'Partially Paid' ? `Remaining Balance: ${formatMoney(currentBalance)}` : `Total: ${formatMoney(emp.baseEntitlement)}`}
-              </span>
-            </div>
-            <input
-              id="amount-paid-input"
-              type="number"
-              min="0"
-              step="1"
-              value="${initialStatus === 'Paid' ? emp.baseEntitlement : initialStatus === 'Partially Paid' ? Math.min(currentBalance, Math.max(0, Math.floor(currentBalance / 2))) : 0}"
-              ${initialStatus === 'Paid' ? 'readonly' : ''}
-              oninput="updatePartialOverpaymentPreview(${emp.baseEntitlement}, ${prevPaid}, ${currentBalance})"
-              class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${initialStatus === 'Paid' ? 'bg-slate-50 text-slate-700' : ''}"
-            />
-            <div id="overpayment-banner" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
-              <span class="font-medium"><i class="fa-solid fa-circle-exclamation text-amber-600 mr-1.5"></i>Exceeds balance — routed to Overpayment:</span>
-              <span id="overpayment-amount-display" class="font-mono font-bold text-amber-800">KES 0</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label for="pay-method-select" class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
-              <select id="pay-method-select" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
-                <option value="M-Pesa" ${emp.paymentMethod === 'M-Pesa' ? 'selected' : ''}>M-Pesa</option>
-                <option value="Bank Transfer" ${emp.paymentMethod === 'Bank Transfer' ? 'selected' : ''}>Bank Transfer</option>
-                <option value="Cash" ${emp.paymentMethod === 'Cash' ? 'selected' : ''}>Cash</option>
-              </select>
-            </div>
-            <div>
-              <label for="pay-date-input" class="block text-xs font-semibold text-slate-700 mb-1">Payment Date</label>
-              <input id="pay-date-input" type="date" value="2026-12-08" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20" />
-            </div>
-          </div>
-
-          <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-            <button type="button" onclick="closeRecordModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">Cancel</button>
-            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer">Save Payment</button>
-          </div>
-        </form>
-      `;
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      updatePartialOverpaymentPreview(emp.baseEntitlement, prevPaid, currentBalance);
-    }
-
-    function handlePaymentStatusSelect(selectedStatus, entitlement, prevPaid, currentBalance) {
-      const selectEl = document.getElementById('pay-status-select');
-      const alertEl = document.getElementById('status-check-alert');
-      const wrapper = document.getElementById('amount-paid-wrapper');
-      const input = document.getElementById('amount-paid-input');
-      const label = document.getElementById('amount-paid-label');
-      const hint = document.getElementById('balance-cap-hint');
-
-      if (!selectEl || !wrapper || !input) return;
-
-      // Check before selecting Unpaid if there is any amount paid before
-      if (selectedStatus === 'Unpaid' && Number(prevPaid) > 0) {
-        const fallbackStatus = currentBalance > 0 ? 'Partially Paid' : 'Paid';
-        selectEl.value = fallbackStatus;
-        if (alertEl) {
-          alertEl.textContent = `Cannot select Unpaid: ${formatMoney(prevPaid)} was already paid before.`;
-          alertEl.classList.remove('hidden');
-        }
-        selectedStatus = fallbackStatus;
-      } else if (alertEl) {
-        alertEl.classList.add('hidden');
-        alertEl.textContent = '';
-      }
-
-      if (selectedStatus === 'Unpaid') {
-        input.value = 0;
-        input.readOnly = true;
-        input.classList.add('bg-slate-50', 'text-slate-700');
-        wrapper.classList.add('hidden');
-      } else if (selectedStatus === 'Paid') {
-        input.value = entitlement;
-        input.readOnly = true;
-        input.classList.add('bg-slate-50', 'text-slate-700');
-        if (label) label.textContent = 'Amount Paid (KES)';
-        if (hint) hint.textContent = `Total: ${formatMoney(entitlement)}`;
-        wrapper.classList.remove('hidden');
-      } else {
-        input.readOnly = false;
-        input.classList.remove('bg-slate-50', 'text-slate-700');
-        if (label) label.textContent = 'Partial Payment Amount (KES)';
-        if (hint) hint.textContent = `Remaining Balance: ${formatMoney(currentBalance)}`;
-        const suggested = currentBalance > 0 ? Math.min(currentBalance, Math.max(0, Math.floor(currentBalance / 2))) : 0;
-        input.value = suggested;
-        wrapper.classList.remove('hidden');
-      }
-
-      updatePartialOverpaymentPreview(entitlement, prevPaid, currentBalance);
-    }
-
-    function updatePartialOverpaymentPreview(entitlement, prevPaid, currentBalance) {
-      const status = document.getElementById('pay-status-select')?.value;
-      const input = document.getElementById('amount-paid-input');
-      const banner = document.getElementById('overpayment-banner');
-      const overDisplay = document.getElementById('overpayment-amount-display');
-      if (!input || !banner || !overDisplay) return;
-
-      if (status !== 'Partially Paid') {
-        banner.classList.add('hidden');
-        return;
-      }
-
-      const entered = Math.max(0, Number(input.value) || 0);
-      const excess = Math.max(0, entered - currentBalance);
-      if (excess > 0) {
-        overDisplay.textContent = formatMoney(excess);
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
-    function submitEmployeePayment(event, empId) {
-      event.preventDefault();
-      const idx = state.employees.findIndex(e => e.id === empId);
-      if (idx === -1) return;
-
-      const emp = state.employees[idx];
-      const prevPaid = Math.max(0, Number(emp.amountPaid) || 0);
-      const currentBalance = Math.max(0, (Number(emp.baseEntitlement) || 0) - prevPaid);
-      const selectedStatus = document.getElementById('pay-status-select')?.value || 'Paid';
-      const method = document.getElementById('pay-method-select')?.value || emp.paymentMethod;
-      const payDate = document.getElementById('pay-date-input')?.value || '2026-12-08';
-
-      if (selectedStatus === 'Unpaid' && prevPaid > 0) {
-        showToast(`Cannot set Unpaid because ${formatMoney(prevPaid)} was already paid`);
-        return;
-      }
-
-      let totalPaid = 0;
-      let overpaymentAdded = 0;
-      let deltaPaid = 0;
-
-      if (selectedStatus === 'Paid') {
-        totalPaid = emp.baseEntitlement;
-        deltaPaid = totalPaid - prevPaid;
-      } else if (selectedStatus === 'Unpaid') {
-        totalPaid = 0;
-        deltaPaid = -prevPaid;
-      } else {
-        const enteredPartial = Number(document.getElementById('amount-paid-input')?.value);
-        if (Number.isNaN(enteredPartial) || enteredPartial < 0) {
-          showToast('Enter a valid payment amount');
-          return;
-        }
-        overpaymentAdded = Math.max(0, enteredPartial - currentBalance);
-        const appliedToBalance = Math.min(enteredPartial, currentBalance);
-        totalPaid = prevPaid + appliedToBalance + overpaymentAdded;
-        deltaPaid = appliedToBalance + overpaymentAdded;
-      }
-
-      const newBalance = Math.max(0, emp.baseEntitlement - totalPaid);
-      const totalOverpayment = Math.max(0, (Number(emp.overpayment) || 0) + overpaymentAdded);
-      const storedStatus = newBalance === 0 && totalPaid > 0
-        ? 'Paid'
-        : totalPaid > 0 && newBalance > 0
-          ? 'Partial'
-          : 'Unpaid';
-
-      state.employees[idx] = {
-        ...emp,
-        paymentMethod: method,
-        amountPaid: totalPaid,
-        balance: newBalance,
-        overpayment: totalOverpayment,
-        status: storedStatus
-      };
-
-      if (deltaPaid > 0) {
-        const overNote = overpaymentAdded > 0 ? ` | Overpayment: ${formatMoney(overpaymentAdded)}` : '';
-        state.transactions.unshift({
-          id: `TX-${Math.floor(7100 + Math.random() * 899)}`,
-          dept: 'payroll',
-          flow: 'outflow',
-          party: emp.name,
-          category: emp.payType === 'monthly' ? 'Monthly' : emp.payType === 'daily' ? 'Daily' : 'Sales Commission',
-          desc: `${emp.id} — Status: ${selectedStatus}, Paid: ${formatMoney(totalPaid)} (Bal: ${formatMoney(newBalance)}${overNote}) via ${method}`,
-          amount: deltaPaid,
-          date: payDate,
-          status: storedStatus
-        });
-      }
-
-      saveState();
-      closeRecordModal();
-      renderWorkspace();
-      if (overpaymentAdded > 0) {
-        showToast(`Saved ${formatMoney(overpaymentAdded)} as Overpayment for ${emp.name}`);
-      } else {
-        showToast(`Updated ${emp.name} (${selectedStatus}) — Paid: ${formatMoney(totalPaid)}, Bal: ${formatMoney(newBalance)}`);
-      }
-    }
-
     function closeRecordModal() {
       const modal = document.getElementById('record-modal');
       modal.classList.add('hidden');
@@ -837,6 +553,15 @@
       chartInstances = {};
     }
 
+    function matchesDateRange(txDate) {
+      if (state.startDate && txDate < state.startDate) return false;
+      if (state.endDate && txDate > state.endDate) return false;
+      return true;
+    }
+
+    function handleStartDateChange(val) { state.startDate = val; renderWorkspace(); }
+    function handleEndDateChange(val) { state.endDate = val; renderWorkspace(); }
+
     function renderWorkspace() {
       destroyCharts();
       const workspace = document.getElementById('workspace');
@@ -846,32 +571,12 @@
         renderDepartmentView(workspace, DEPARTMENTS[state.activeDept]);
       }
     }
+  </script>
 
-    function matchesDateRange(txDate) {
-      if (state.startDate && txDate < state.startDate) return false;
-      if (state.endDate && txDate > state.endDate) return false;
-      return true;
-    }
-
-    function matchesMillingQuery(tx) {
-      if (!matchesDateRange(tx.date)) return false;
-      const tType = tx.millingType || tx.category || '';
-      if (state.millingTypeFilter !== 'ALL' && tType !== state.millingTypeFilter) return false;
-      if (state.millingUnitFilter !== 'ALL') {
-        const u = (tx.unit || 'kgs').toLowerCase();
-        if (u !== state.millingUnitFilter.toLowerCase()) return false;
-      }
-      if (state.millingQtyFilter !== '') {
-        const minQty = Number(state.millingQtyFilter);
-        if (!Number.isNaN(minQty) && (tx.quantity ?? 0) < minQty) return false;
-      }
-      if (state.millingMaxCost !== '') {
-        const maxCost = Number(state.millingMaxCost);
-        if (!Number.isNaN(maxCost) && tx.amount > maxCost) return false;
-      }
-      return true;
-    }
-
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 3: MODEL — Dashboard Overview & Charts                 -->
+  <!-- ===================================================================== -->
+  <script>
     function renderHomeDashboard(container) {
       const totalInflow = state.transactions.filter(t => t.flow === 'inflow').reduce((sum, t) => sum + t.amount, 0);
       const totalOutflow = state.transactions.filter(t => t.flow === 'outflow').reduce((sum, t) => sum + t.amount, 0);
@@ -1017,125 +722,987 @@
         });
       }
     }
+  </script>
 
-    function renderDepartmentView(container, dept) {
-      const baseDeptTxs = state.transactions.filter(t => t.dept === dept.id);
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 4: MODEL — Procurement                                 -->
+  <!-- ===================================================================== -->
+  <script>
+    async function fetchProcurementFeed(startDate = '', endDate = '') {
+      const params = new URLSearchParams();
+      if (startDate) params.set('start_date', startDate);
+      if (endDate) params.set('end_date', endDate);
 
-      if (dept.id === 'payroll') {
-        const totalEmployees = state.employees.length;
-        const monthlyCount = state.employees.filter(e => e.payType === 'monthly').length;
-        const dailyCount = state.employees.filter(e => e.payType === 'daily').length;
-        const salesCount = state.employees.filter(e => e.payType === 'sales').length;
-        const totalBalances = state.employees.reduce((s, e) => s + (Number(e.balance) || 0), 0);
-        const totalPaidOut = state.employees.reduce((s, e) => s + (Number(e.amountPaid) || 0), 0);
-        const totalOverpayments = state.employees.reduce((s, e) => s + (Number(e.overpayment) || 0), 0);
+      const queryString = params.toString();
+      const url = queryString
+        ? `${FINANCE_PROCUREMENT_API_URL}?${queryString}`
+        : FINANCE_PROCUREMENT_API_URL;
 
-        container.innerHTML = `
-          <div class="fade-in space-y-6">
-            <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:px-6 shadow-xs">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">Pay Rates Setup</h3>
-                  <p class="text-xs text-slate-500">Set monthly pay, daily wage rate, and sales commission per bale</p>
-                </div>
-                <span class="text-xs font-mono text-slate-500">Active Cycle: 2026-12</span>
-              </div>
-              <form id="payroll-rates-form" onsubmit="savePayrollRates(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-                <div>
-                  <label for="rate-monthly" class="block text-xs font-semibold text-slate-700 mb-1">Monthly Pay (KES)</label>
-                  <input id="rate-monthly" type="number" min="0" step="1" required value="${state.payrollRates.monthlyRate}" class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" />
-                </div>
-                <div>
-                  <label for="rate-daily" class="block text-xs font-semibold text-slate-700 mb-1">Daily Wage (KES / day)</label>
-                  <input id="rate-daily" type="number" min="0" step="1" required value="${state.payrollRates.dailyRate}" class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" />
-                </div>
-                <div>
-                  <label for="rate-sales" class="block text-xs font-semibold text-slate-700 mb-1">Sales Commission (KES / bale)</label>
-                  <input id="rate-sales" type="number" min="0" step="1" required value="${state.payrollRates.salesCommissionPerBale}" class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" />
-                </div>
-                <div>
-                  <button type="submit" class="w-full px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer">Save Pay Rates</button>
-                </div>
-              </form>
+      const response = await fetch(url, {
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    }
+
+    function renderProcurementRowsHtml(items) {
+      if (!Array.isArray(items) || items.length === 0) {
+        return `
+          <tr>
+            <td colspan="4" class="py-8 px-4 text-center text-sm text-slate-500">
+              No procurement records found for the selected date range.
+            </td>
+          </tr>
+        `;
+      }
+
+      return items.map(item => {
+        const dateBought = item.date_bought || '';
+        const itemName = item.item_name || 'Item';
+        const numItems = item.number_of_items != null ? formatNumber(item.number_of_items) : '0';
+        const unitSuffix = item.unit ? ` <span class="text-xs text-slate-400">(${item.unit})</span>` : '';
+        const costNum = Number(item.cost) || 0;
+        const sourceMeta = item.source_model ? `${item.source_model} #${item.source_id ?? ''}` : 'Procurement API';
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-700">${dateBought}</td>
+            <td class="py-3.5 px-4">
+              <span class="font-semibold text-slate-900 block">${itemName}</span>
+              <span class="text-xs text-slate-400 font-mono">${sourceMeta}</span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums text-slate-900">${numItems}${unitSuffix}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-bold tabular-nums text-slate-900">${formatMoney(costNum)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadProcurementTableData() {
+      const totalEl = document.getElementById('procurement-total-cost');
+      const countEl = document.getElementById('procurement-entry-count');
+      const tbodyEl = document.getElementById('procurement-table-body');
+      if (!tbodyEl) return;
+
+      tbodyEl.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-8 px-4 text-center text-sm text-slate-500">
+            Loading procurement items from API...
+          </td>
+        </tr>
+      `;
+
+      try {
+        const data = await fetchProcurementFeed(state.startDate, state.endDate);
+        const items = Array.isArray(data.items) ? data.items : [];
+        const apiTotal = data.total_cost != null
+          ? Number(data.total_cost)
+          : items.reduce((sum, row) => sum + (Number(row.cost) || 0), 0);
+
+        if (totalEl) totalEl.textContent = formatMoney(apiTotal);
+        if (countEl) countEl.textContent = `${items.length} purchase entries`;
+        tbodyEl.innerHTML = renderProcurementRowsHtml(items);
+      } catch (err) {
+        if (totalEl) totalEl.textContent = formatMoney(0);
+        if (countEl) countEl.textContent = '0 purchase entries';
+        tbodyEl.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 px-4 text-center text-sm text-rose-600">
+              Could not load procurement data (${err.message}). Check /finances/api/procurement-items/.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function renderProcurementSection(container) {
+      container.innerHTML = `
+        <div class="fade-in space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-indigo-600 p-5 sm:px-6 shadow-xs">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Procurement Cost</span>
+            <p id="procurement-total-cost" class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-2">${formatMoney(0)}</p>
+            <p id="procurement-entry-count" class="text-xs text-slate-500 mt-1">Loading entries...</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Items Bought Ledger</h3>
+              <p class="text-xs text-slate-500">Filter purchases by date bought range</p>
             </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-indigo-600 p-6 shadow-xs">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Employees</span>
-                <p class="text-3xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatNumber(totalEmployees)}</p>
-                <p class="text-xs text-slate-500 mt-1.5">Monthly: ${monthlyCount} • Daily: ${dailyCount} • Sales: ${salesCount}</p>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-500 p-6 shadow-xs">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Amount Paid Out</span>
-                <p class="text-3xl font-bold font-mono tabular-nums text-emerald-600 mt-3">${formatMoney(totalPaidOut)}</p>
-                <p class="text-xs text-slate-500 mt-1.5">Disbursed to employees</p>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 p-6 shadow-xs">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unpaid Balances</span>
-                <p class="text-3xl font-bold font-mono tabular-nums text-amber-600 mt-3">${formatMoney(totalBalances)}</p>
-                <p class="text-xs text-slate-500 mt-1.5">Remaining unpaid balances</p>
-              </div>
-              <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-sky-500 p-6 shadow-xs">
-                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overpayment</span>
-                <p class="text-3xl font-bold font-mono tabular-nums text-sky-600 mt-3">${formatMoney(totalOverpayments)}</p>
-                <p class="text-xs text-slate-500 mt-1.5">Amount paid beyond balance</p>
-              </div>
-            </div>
-
-            <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
-              <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">Employee Payroll Roster</h3>
-                  <p class="text-xs text-slate-500">Select an employee to process payment</p>
-                </div>
-                <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700">${totalEmployees} employees</span>
-              </div>
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse">
-                  <thead>
-                    <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                      <th class="py-3 px-4">Employee ID</th>
-                      <th class="py-3 px-4">Name</th>
-                      <th class="py-3 px-4">Payment Method</th>
-                      <th class="py-3 px-4 text-right">Amount to Be Paid</th>
-                      <th class="py-3 px-4 text-right">Amount Paid</th>
-                      <th class="py-3 px-4 text-right">Balances</th>
-                      <th class="py-3 px-4 text-right">Overpayment</th>
-                      <th class="py-3 px-4">Status</th>
-                      <th class="py-3 px-4 text-right">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody class="divide-y divide-slate-100 text-sm">
-                    ${state.employees.map(emp => `
-                      <tr class="hover:bg-slate-50/80 transition-colors">
-                        <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs font-semibold text-slate-800">${emp.id}</td>
-                        <td class="py-3.5 px-4">
-                          <span class="font-semibold text-slate-900 block">${emp.name}</span>
-                          <span class="text-xs text-slate-500">${emp.role}</span>
-                        </td>
-                        <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${emp.paymentMethod}</span></td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums text-slate-900">${formatMoney(emp.baseEntitlement)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums text-emerald-600">${formatMoney(emp.amountPaid)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-bold tabular-nums ${emp.balance > 0 ? 'text-amber-600' : 'text-emerald-600'}">${formatMoney(emp.balance)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums ${(emp.overpayment || 0) > 0 ? 'text-sky-600' : 'text-slate-400'}">${formatMoney(emp.overpayment || 0)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap">${getStatusBadge(emp.status)}</td>
-                        <td class="py-3.5 px-4 whitespace-nowrap text-right">
-                          <button onclick="openEmployeePaymentModal('${emp.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200/80 transition-colors cursor-pointer">
-                            <i class="fa-solid fa-hand-holding-dollar text-[11px]"></i>
-                            <span>Select & Pay</span>
-                          </button>
-                        </td>
-                      </tr>
-                    `).join('')}
-                  </tbody>
-                </table>
-              </div>
+            <div class="flex items-center gap-2">
+              <input type="date" value="${state.startDate}" onchange="handleStartDateChange(this.value)" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+              <input type="date" value="${state.endDate}" onchange="handleEndDateChange(this.value)" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
             </div>
           </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Date Bought</th>
+                    <th class="py-3 px-4">Item Name</th>
+                    <th class="py-3 px-4 text-right">Number of Items</th>
+                    <th class="py-3 px-4 text-right">Cost</th>
+                  </tr>
+                </thead>
+                <tbody id="procurement-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      loadProcurementTableData();
+    }
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 5: MODEL — Maintenance                                 -->
+  <!-- ===================================================================== -->
+  <script>
+    async function fetchMaintenanceFeed(startDate = '', endDate = '') {
+      const params = new URLSearchParams();
+      if (startDate) params.set('start_date', startDate);
+      if (endDate) params.set('end_date', endDate);
+
+      const queryString = params.toString();
+      const url = queryString
+        ? `${FINANCE_MAINTENANCE_API_URL}?${queryString}`
+        : FINANCE_MAINTENANCE_API_URL;
+
+      const response = await fetch(url, {
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    }
+
+    function renderMaintenanceRowsHtml(records) {
+      if (!Array.isArray(records) || records.length === 0) {
+        return `
+          <tr>
+            <td colspan="5" class="py-8 px-4 text-center text-sm text-slate-500">
+              No maintenance records found for the selected date range.
+            </td>
+          </tr>
         `;
+      }
+
+      return records.map(rec => {
+        const filedFor = rec.date_filed || rec.date || '—';
+        const dateCompleted = rec.completion_date || '—';
+        const machineName = rec.machine_name || 'Machine';
+        const codeBadge = rec.code ? `<span class="text-xs text-slate-400 font-mono block">${rec.code}</span>` : '';
+        const maintenanceTask = rec.task || 'Maintenance task';
+        const costNum = Number(rec.cost) || 0;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-700">${filedFor}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-700">${dateCompleted}</td>
+            <td class="py-3.5 px-4">
+              <span class="font-semibold text-slate-900 block">${machineName}</span>
+              ${codeBadge}
+            </td>
+            <td class="py-3.5 px-4 text-slate-700">${maintenanceTask}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-bold tabular-nums text-slate-900">${formatMoney(costNum)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadMaintenanceTableData() {
+      const totalEl = document.getElementById('maintenance-total-cost');
+      const countEl = document.getElementById('maintenance-entry-count');
+      const tbodyEl = document.getElementById('maintenance-table-body');
+      if (!tbodyEl) return;
+
+      tbodyEl.innerHTML = `
+        <tr>
+          <td colspan="5" class="py-8 px-4 text-center text-sm text-slate-500">
+            Loading maintenance records from API...
+          </td>
+        </tr>
+      `;
+
+      try {
+        const data = await fetchMaintenanceFeed(state.startDate, state.endDate);
+        const records = Array.isArray(data.records)
+          ? data.records
+          : Array.isArray(data.results)
+            ? data.results
+            : [];
+        const apiTotal = data.total_cost != null
+          ? Number(data.total_cost)
+          : records.reduce((sum, row) => sum + (Number(row.cost) || 0), 0);
+
+        if (totalEl) totalEl.textContent = formatMoney(apiTotal);
+        if (countEl) countEl.textContent = `${records.length} maintenance entries`;
+        tbodyEl.innerHTML = renderMaintenanceRowsHtml(records);
+      } catch (err) {
+        if (totalEl) totalEl.textContent = formatMoney(0);
+        if (countEl) countEl.textContent = '0 maintenance entries';
+        tbodyEl.innerHTML = `
+          <tr>
+            <td colspan="5" class="py-8 px-4 text-center text-sm text-rose-600">
+              Could not load maintenance data (${err.message}). Check /finances/api/maintenance-items/.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function renderMaintenanceSection(container) {
+      container.innerHTML = `
+        <div class="fade-in space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 p-5 sm:px-6 shadow-xs">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Maintenance Cost</span>
+            <p id="maintenance-total-cost" class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-2">${formatMoney(0)}</p>
+            <p id="maintenance-entry-count" class="text-xs text-slate-500 mt-1">Loading entries...</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Maintenance Ledger</h3>
+              <p class="text-xs text-slate-500">Filter maintenance records by date range</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="date" value="${state.startDate}" onchange="handleStartDateChange(this.value)" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+              <input type="date" value="${state.endDate}" onchange="handleEndDateChange(this.value)" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Filed For</th>
+                    <th class="py-3 px-4">Date Completed</th>
+                    <th class="py-3 px-4">Machine Name</th>
+                    <th class="py-3 px-4">Maintenance Task</th>
+                    <th class="py-3 px-4 text-right">Cost</th>
+                  </tr>
+                </thead>
+                <tbody id="maintenance-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      loadMaintenanceTableData();
+    }
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 6: MODEL — Payroll                                     -->
+  <!-- ===================================================================== -->
+  <script>
+    function computeEmployeeEntitlement(emp, rates) {
+      const r = rates || state.payrollRates;
+      if (emp.payType === 'monthly') return Number(r.monthlyRate) || 0;
+      if (emp.payType === 'daily') return (Number(emp.daysWorked) || 0) * (Number(r.dailyRate) || 0);
+      if (emp.payType === 'sales') return (Number(emp.balesSold) || 0) * (Number(r.salesCommissionPerBale) || 0);
+      return Number(emp.baseEntitlement) || 0;
+    }
+
+    function recalculateAllEmployees() {
+      state.employees = state.employees.map(emp => {
+        const entitlement = computeEmployeeEntitlement(emp, state.payrollRates);
+        const paid = Math.max(0, Number(emp.amountPaid) || 0);
+        const balance = Math.max(0, entitlement - paid);
+        const overpayment = Math.max(0, paid - entitlement);
+        let status = 'Unpaid';
+        if (paid > 0 && balance === 0) {
+          status = 'Paid';
+        } else if (paid > 0 && balance > 0) {
+          status = 'Partial';
+        } else {
+          status = 'Unpaid';
+        }
+        return {
+          ...emp,
+          baseEntitlement: entitlement,
+          amountPaid: paid,
+          balance,
+          overpayment,
+          status
+        };
+      });
+    }
+
+    function savePayrollRates(event) {
+      event.preventDefault();
+      state.payrollRates = {
+        monthlyRate: Math.max(0, Number(document.getElementById('rate-monthly')?.value || 0)),
+        dailyRate: Math.max(0, Number(document.getElementById('rate-daily')?.value || 0)),
+        salesCommissionPerBale: Math.max(0, Number(document.getElementById('rate-sales')?.value || 0))
+      };
+      recalculateAllEmployees();
+      saveState();
+      renderWorkspace();
+      showToast('Updated monthly, daily & sales commission rates');
+    }
+
+    function openEmployeePaymentModal(empId) {
+      const emp = state.employees.find(e => e.id === empId);
+      if (!emp) return;
+
+      const modal = document.getElementById('record-modal');
+      const content = document.getElementById('record-modal-content');
+
+      const payTypeLabel = emp.payType === 'monthly'
+        ? 'Monthly'
+        : emp.payType === 'daily'
+          ? `Daily (${emp.daysWorked || 0} days @ ${formatMoney(state.payrollRates.dailyRate)}/day)`
+          : `Sales Commission (${emp.balesSold || 0} bales @ ${formatMoney(state.payrollRates.salesCommissionPerBale)}/bale)`;
+
+      const prevPaid = Number(emp.amountPaid) || 0;
+      const currentBalance = Math.max(0, (Number(emp.baseEntitlement) || 0) - prevPaid);
+      const initialStatus = emp.status === 'Paid' ? 'Paid' : emp.status === 'Partial' ? 'Partially Paid' : 'Unpaid';
+
+      content.innerHTML = `
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-300 block">Process Employee Payment</span>
+            <h3 class="text-base font-bold mt-0.5">${emp.id} — ${emp.name}</h3>
+          </div>
+          <button onclick="closeRecordModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer">
+            <i class="fa-solid fa-xmark text-lg"></i>
+          </button>
+        </div>
+
+        <form id="employee-payment-form" onsubmit="submitEmployeePayment(event, '${emp.id}')" class="p-6 space-y-4 text-sm">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200/80">
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Employee ID</span>
+              <span class="font-mono font-semibold text-slate-900 mt-0.5 block">${emp.id}</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Full Name & Role</span>
+              <span class="font-semibold text-slate-900 mt-0.5 block">${emp.name} (${emp.role})</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Pay Basis</span>
+              <span class="font-medium text-slate-800 mt-0.5 block">${payTypeLabel}</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Previously Paid</span>
+              <span class="font-mono font-semibold text-emerald-700 mt-0.5 block">${formatMoney(prevPaid)}</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Total Amount to Be Paid</span>
+              <span class="font-mono font-bold text-slate-900 mt-0.5 block">${formatMoney(emp.baseEntitlement)}</span>
+            </div>
+            <div>
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 block">Current Balance</span>
+              <span class="font-mono font-bold ${currentBalance > 0 ? 'text-amber-700' : 'text-emerald-700'} mt-0.5 block">${formatMoney(currentBalance)}</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="pay-status-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Payment Status</label>
+            <select
+              id="pay-status-select"
+              onchange="handlePaymentStatusSelect(this.value, ${emp.baseEntitlement}, ${prevPaid}, ${currentBalance})"
+              class="w-full px-3.5 py-2.5 text-sm font-medium bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20"
+            >
+              <option value="Paid" ${initialStatus === 'Paid' ? 'selected' : ''}>Paid</option>
+              <option value="Unpaid" ${initialStatus === 'Unpaid' ? 'selected' : ''}>Unpaid</option>
+              <option value="Partially Paid" ${initialStatus === 'Partially Paid' ? 'selected' : ''}>Partially Paid</option>
+            </select>
+            <p id="status-check-alert" class="hidden mt-1.5 text-xs font-medium text-rose-600"></p>
+          </div>
+
+          <div id="amount-paid-wrapper" class="space-y-2 ${initialStatus === 'Unpaid' ? 'hidden' : ''}">
+            <div class="flex items-center justify-between">
+              <label for="amount-paid-input" id="amount-paid-label" class="block text-xs font-semibold text-slate-700">
+                ${initialStatus === 'Partially Paid' ? 'Additional / Partial Payment Amount (KES)' : 'Amount Paid (KES)'}
+              </label>
+              <span id="balance-cap-hint" class="text-[11px] font-mono text-slate-500">
+                ${initialStatus === 'Partially Paid' ? `Remaining Balance: ${formatMoney(currentBalance)}` : `Total: ${formatMoney(emp.baseEntitlement)}`}
+              </span>
+            </div>
+            <input
+              id="amount-paid-input"
+              type="number"
+              min="0"
+              step="1"
+              value="${initialStatus === 'Paid' ? emp.baseEntitlement : initialStatus === 'Partially Paid' ? Math.min(currentBalance, Math.max(0, Math.floor(currentBalance / 2))) : 0}"
+              ${initialStatus === 'Paid' ? 'readonly' : ''}
+              oninput="updatePartialOverpaymentPreview(${emp.baseEntitlement}, ${prevPaid}, ${currentBalance})"
+              class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${initialStatus === 'Paid' ? 'bg-slate-50 text-slate-700' : ''}"
+            />
+            <div id="overpayment-banner" class="hidden p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-center justify-between">
+              <span class="font-medium"><i class="fa-solid fa-circle-exclamation text-amber-600 mr-1.5"></i>Exceeds balance — routed to Overpayment:</span>
+              <span id="overpayment-amount-display" class="font-mono font-bold text-amber-800">KES 0</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="pay-method-select" class="block text-xs font-semibold text-slate-700 mb-1">Payment Method</label>
+              <select id="pay-method-select" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20">
+                <option value="M-Pesa" ${emp.paymentMethod === 'M-Pesa' ? 'selected' : ''}>M-Pesa</option>
+                <option value="Bank Transfer" ${emp.paymentMethod === 'Bank Transfer' ? 'selected' : ''}>Bank Transfer</option>
+                <option value="Cash" ${emp.paymentMethod === 'Cash' ? 'selected' : ''}>Cash</option>
+              </select>
+            </div>
+            <div>
+              <label for="pay-date-input" class="block text-xs font-semibold text-slate-700 mb-1">Payment Date</label>
+              <input id="pay-date-input" type="date" value="2026-12-08" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20" />
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+            <button type="button" onclick="closeRecordModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer">Save Payment</button>
+          </div>
+        </form>
+      `;
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      updatePartialOverpaymentPreview(emp.baseEntitlement, prevPaid, currentBalance);
+    }
+
+    function handlePaymentStatusSelect(selectedStatus, entitlement, prevPaid, currentBalance) {
+      const selectEl = document.getElementById('pay-status-select');
+      const alertEl = document.getElementById('status-check-alert');
+      const wrapper = document.getElementById('amount-paid-wrapper');
+      const input = document.getElementById('amount-paid-input');
+      const label = document.getElementById('amount-paid-label');
+      const hint = document.getElementById('balance-cap-hint');
+
+      if (!selectEl || !wrapper || !input) return;
+
+      if (selectedStatus === 'Unpaid' && Number(prevPaid) > 0) {
+        const fallbackStatus = currentBalance > 0 ? 'Partially Paid' : 'Paid';
+        selectEl.value = fallbackStatus;
+        if (alertEl) {
+          alertEl.textContent = `Cannot select Unpaid: ${formatMoney(prevPaid)} was already paid before.`;
+          alertEl.classList.remove('hidden');
+        }
+        selectedStatus = fallbackStatus;
+      } else if (alertEl) {
+        alertEl.classList.add('hidden');
+        alertEl.textContent = '';
+      }
+
+      if (selectedStatus === 'Unpaid') {
+        input.value = 0;
+        input.readOnly = true;
+        input.classList.add('bg-slate-50', 'text-slate-700');
+        wrapper.classList.add('hidden');
+      } else if (selectedStatus === 'Paid') {
+        input.value = entitlement;
+        input.readOnly = true;
+        input.classList.add('bg-slate-50', 'text-slate-700');
+        if (label) label.textContent = 'Amount Paid (KES)';
+        if (hint) hint.textContent = `Total: ${formatMoney(entitlement)}`;
+        wrapper.classList.remove('hidden');
+      } else {
+        input.readOnly = false;
+        input.classList.remove('bg-slate-50', 'text-slate-700');
+        if (label) label.textContent = 'Partial Payment Amount (KES)';
+        if (hint) hint.textContent = `Remaining Balance: ${formatMoney(currentBalance)}`;
+        const suggested = currentBalance > 0 ? Math.min(currentBalance, Math.max(0, Math.floor(currentBalance / 2))) : 0;
+        input.value = suggested;
+        wrapper.classList.remove('hidden');
+      }
+
+      updatePartialOverpaymentPreview(entitlement, prevPaid, currentBalance);
+    }
+
+    function updatePartialOverpaymentPreview(entitlement, prevPaid, currentBalance) {
+      const status = document.getElementById('pay-status-select')?.value;
+      const input = document.getElementById('amount-paid-input');
+      const banner = document.getElementById('overpayment-banner');
+      const overDisplay = document.getElementById('overpayment-amount-display');
+      if (!input || !banner || !overDisplay) return;
+
+      if (status !== 'Partially Paid') {
+        banner.classList.add('hidden');
         return;
       }
 
+      const entered = Math.max(0, Number(input.value) || 0);
+      const excess = Math.max(0, entered - currentBalance);
+      if (excess > 0) {
+        overDisplay.textContent = formatMoney(excess);
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function submitEmployeePayment(event, empId) {
+      event.preventDefault();
+      const idx = state.employees.findIndex(e => e.id === empId);
+      if (idx === -1) return;
+
+      const emp = state.employees[idx];
+      const prevPaid = Math.max(0, Number(emp.amountPaid) || 0);
+      const currentBalance = Math.max(0, (Number(emp.baseEntitlement) || 0) - prevPaid);
+      const selectedStatus = document.getElementById('pay-status-select')?.value || 'Paid';
+      const method = document.getElementById('pay-method-select')?.value || emp.paymentMethod;
+      const payDate = document.getElementById('pay-date-input')?.value || '2026-12-08';
+
+      if (selectedStatus === 'Unpaid' && prevPaid > 0) {
+        showToast(`Cannot set Unpaid because ${formatMoney(prevPaid)} was already paid`);
+        return;
+      }
+
+      let totalPaid = 0;
+      let overpaymentAdded = 0;
+      let deltaPaid = 0;
+
+      if (selectedStatus === 'Paid') {
+        totalPaid = emp.baseEntitlement;
+        deltaPaid = totalPaid - prevPaid;
+      } else if (selectedStatus === 'Unpaid') {
+        totalPaid = 0;
+        deltaPaid = -prevPaid;
+      } else {
+        const enteredPartial = Number(document.getElementById('amount-paid-input')?.value);
+        if (Number.isNaN(enteredPartial) || enteredPartial < 0) {
+          showToast('Enter a valid payment amount');
+          return;
+        }
+        overpaymentAdded = Math.max(0, enteredPartial - currentBalance);
+        const appliedToBalance = Math.min(enteredPartial, currentBalance);
+        totalPaid = prevPaid + appliedToBalance + overpaymentAdded;
+        deltaPaid = appliedToBalance + overpaymentAdded;
+      }
+
+      const newBalance = Math.max(0, emp.baseEntitlement - totalPaid);
+      const totalOverpayment = Math.max(0, (Number(emp.overpayment) || 0) + overpaymentAdded);
+      const storedStatus = newBalance === 0 && totalPaid > 0
+        ? 'Paid'
+        : totalPaid > 0 && newBalance > 0
+          ? 'Partial'
+          : 'Unpaid';
+
+      state.employees[idx] = {
+        ...emp,
+        paymentMethod: method,
+        amountPaid: totalPaid,
+        balance: newBalance,
+        overpayment: totalOverpayment,
+        status: storedStatus
+      };
+
+      if (deltaPaid > 0) {
+        const overNote = overpaymentAdded > 0 ? ` | Overpayment: ${formatMoney(overpaymentAdded)}` : '';
+        state.transactions.unshift({
+          id: `TX-${Math.floor(7100 + Math.random() * 899)}`,
+          dept: 'payroll',
+          flow: 'outflow',
+          party: emp.name,
+          category: emp.payType === 'monthly' ? 'Monthly' : emp.payType === 'daily' ? 'Daily' : 'Sales Commission',
+          desc: `${emp.id} — Status: ${selectedStatus}, Paid: ${formatMoney(totalPaid)} (Bal: ${formatMoney(newBalance)}${overNote}) via ${method}`,
+          amount: deltaPaid,
+          date: payDate,
+          status: storedStatus
+        });
+      }
+
+      saveState();
+      closeRecordModal();
+      renderWorkspace();
+      if (overpaymentAdded > 0) {
+        showToast(`Saved ${formatMoney(overpaymentAdded)} as Overpayment for ${emp.name}`);
+      } else {
+        showToast(`Updated ${emp.name} (${selectedStatus}) — Paid: ${formatMoney(totalPaid)}, Bal: ${formatMoney(newBalance)}`);
+      }
+    }
+
+    function renderPayrollSection(container) {
+      const totalEmployees = state.employees.length;
+      const monthlyCount = state.employees.filter(e => e.payType === 'monthly').length;
+      const dailyCount = state.employees.filter(e => e.payType === 'daily').length;
+      const salesCount = state.employees.filter(e => e.payType === 'sales').length;
+      const totalBalances = state.employees.reduce((s, e) => s + (Number(e.balance) || 0), 0);
+      const totalPaidOut = state.employees.reduce((s, e) => s + (Number(e.amountPaid) || 0), 0);
+      const totalOverpayments = state.employees.reduce((s, e) => s + (Number(e.overpayment) || 0), 0);
+
+      container.innerHTML = `
+        <div class="fade-in space-y-6">
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:px-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Pay Rates Setup</h3>
+                <p class="text-xs text-slate-500">Set monthly pay, daily wage rate, and sales commission per bale</p>
+              </div>
+              <span class="text-xs font-mono text-slate-500">Active Cycle: 2026-12</span>
+            </div>
+            <form id="payroll-rates-form" onsubmit="savePayrollRates(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+              <div>
+                <label for="rate-monthly" class="block text-xs font-semibold text-slate-700 mb-1">Monthly Pay (KES)</label>
+                <input id="rate-monthly" type="number" min="0" step="1" required value="${state.payrollRates.monthlyRate}" class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label for="rate-daily" class="block text-xs font-semibold text-slate-700 mb-1">Daily Wage (KES / day)</label>
+                <input id="rate-daily" type="number" min="0" step="1" required value="${state.payrollRates.dailyRate}" class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <label for="rate-sales" class="block text-xs font-semibold text-slate-700 mb-1">Sales Commission (KES / bale)</label>
+                <input id="rate-sales" type="number" min="0" step="1" required value="${state.payrollRates.salesCommissionPerBale}" class="w-full px-3.5 py-2 text-sm font-mono bg-white border border-slate-300 rounded-lg" />
+              </div>
+              <div>
+                <button type="submit" class="w-full px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg transition-colors cursor-pointer">Save Pay Rates</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-indigo-600 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Employees</span>
+              <p class="text-3xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatNumber(totalEmployees)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Monthly: ${monthlyCount} • Daily: ${dailyCount} • Sales: ${salesCount}</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-500 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Amount Paid Out</span>
+              <p class="text-3xl font-bold font-mono tabular-nums text-emerald-600 mt-3">${formatMoney(totalPaidOut)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Disbursed to employees</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Unpaid Balances</span>
+              <p class="text-3xl font-bold font-mono tabular-nums text-amber-600 mt-3">${formatMoney(totalBalances)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Remaining unpaid balances</p>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-sky-500 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Overpayment</span>
+              <p class="text-3xl font-bold font-mono tabular-nums text-sky-600 mt-3">${formatMoney(totalOverpayments)}</p>
+              <p class="text-xs text-slate-500 mt-1.5">Amount paid beyond balance</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50/50">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Employee Payroll Roster</h3>
+                <p class="text-xs text-slate-500">Select an employee to process payment</p>
+              </div>
+              <span class="text-xs font-mono font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700">${totalEmployees} employees</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Employee ID</th>
+                    <th class="py-3 px-4">Name</th>
+                    <th class="py-3 px-4">Payment Method</th>
+                    <th class="py-3 px-4 text-right">Amount to Be Paid</th>
+                    <th class="py-3 px-4 text-right">Amount Paid</th>
+                    <th class="py-3 px-4 text-right">Balances</th>
+                    <th class="py-3 px-4 text-right">Overpayment</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${state.employees.map(emp => `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                      <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs font-semibold text-slate-800">${emp.id}</td>
+                      <td class="py-3.5 px-4">
+                        <span class="font-semibold text-slate-900 block">${emp.name}</span>
+                        <span class="text-xs text-slate-500">${emp.role}</span>
+                      </td>
+                      <td class="py-3.5 px-4 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700">${emp.paymentMethod}</span></td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums text-slate-900">${formatMoney(emp.baseEntitlement)}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums text-emerald-600">${formatMoney(emp.amountPaid)}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-bold tabular-nums ${emp.balance > 0 ? 'text-amber-600' : 'text-emerald-600'}">${formatMoney(emp.balance)}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums ${(emp.overpayment || 0) > 0 ? 'text-sky-600' : 'text-slate-400'}">${formatMoney(emp.overpayment || 0)}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap">${getStatusBadge(emp.status)}</td>
+                      <td class="py-3.5 px-4 whitespace-nowrap text-right">
+                        <button onclick="openEmployeePaymentModal('${emp.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border border-indigo-200/80 transition-colors cursor-pointer">
+                          <i class="fa-solid fa-hand-holding-dollar text-[11px]"></i>
+                          <span>Select & Pay</span>
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 7: MODEL — Sales, Credit, Expense & Milling Ledgers    -->
+  <!-- ===================================================================== -->
+  <script>
+    async function fetchSalesFeed(startDate = '', endDate = '') {
+      const params = new URLSearchParams();
+      if (startDate) params.set('start_date', startDate);
+      if (endDate) params.set('end_date', endDate);
+
+      const queryString = params.toString();
+      const url = queryString
+        ? `${FINANCE_SALES_API_URL}?${queryString}`
+        : FINANCE_SALES_API_URL;
+
+      const response = await fetch(url, {
+        headers: { 'Accept': 'application/json' }
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      return await response.json();
+    }
+
+    function normalizeSalesRecord(rec) {
+      const rawSize = String(
+        rec.bale_size ?? rec.bale_type ?? rec.bale ?? rec.pack_size ?? rec.category ?? ''
+      ).toLowerCase();
+      const baleSize = rawSize.includes('2kg') || rawSize.includes('2 kg') || rawSize === '2' ? '2kg' : '1kg';
+
+      const balesSold = Number(
+        rec.bales_sold ?? rec.bales_count ?? rec.bales ?? rec.quantity ?? rec.qty ?? 0
+      ) || 0;
+
+      const amount = Number(
+        rec.amount ?? rec.total_amount ?? rec.money_collected ?? rec.price ?? rec.total ?? 0
+      ) || 0;
+
+      const date = String(
+        rec.date ?? rec.date_sold ?? rec.sold_date ?? rec.created_at ?? ''
+      ).slice(0, 10);
+
+      const status = rec.status || rec.payment_status || 'Paid';
+      const party = rec.customer || rec.customer_name || rec.party || 'Sales Customer';
+      const id = rec.external_id || rec.id
+        ? `SALE-${rec.external_id || rec.id}`
+        : `SALE-${date}-${baleSize}-${amount}`;
+
+      return {
+        id,
+        dept: 'sales',
+        flow: 'inflow',
+        party,
+        category: baleSize === '2kg' ? '2kg Bales' : '1kg Bales',
+        baleSize,
+        baleType: rec.bale_type || `${baleSize.toUpperCase()} Bales`,
+        balesSold,
+        desc: rec.desc || `${balesSold} ${baleSize} bales (${status})`,
+        amount,
+        date,
+        status
+      };
+    }
+
+    function syncSalesRecordsToState(normalizedRecords) {
+      const nonApiSales = state.transactions.filter(
+        t => !(t.dept === 'sales' && String(t.id).startsWith('SALE-'))
+      );
+      state.transactions = [...normalizedRecords, ...nonApiSales];
+      saveState();
+    }
+
+    function extractSalesPayload(data) {
+      const source = (data && typeof data.summary === 'object' && data.summary !== null)
+        ? { ...data.summary, ...data }
+        : (data || {});
+
+      const rawRecords = Array.isArray(source.records)
+        ? source.records
+        : Array.isArray(source.paid_records)
+          ? source.paid_records
+          : Array.isArray(source.items)
+            ? source.items
+            : Array.isArray(source.results)
+              ? source.results
+              : Array.isArray(source.data)
+                ? source.data
+                : [];
+
+      const records = rawRecords.map(normalizeSalesRecord);
+
+      const calc1kgAmt = records.filter(r => r.baleSize === '1kg').reduce((s, r) => s + r.amount, 0);
+      const calc1kgBales = records.filter(r => r.baleSize === '1kg').reduce((s, r) => s + r.balesSold, 0);
+      const calc2kgAmt = records.filter(r => r.baleSize === '2kg').reduce((s, r) => s + r.amount, 0);
+      const calc2kgBales = records.filter(r => r.baleSize === '2kg').reduce((s, r) => s + r.balesSold, 0);
+
+      const oneKgAmount = source.money_1kg_collected != null ? Number(source.money_1kg_collected) : calc1kgAmt;
+      const oneKgBales = source.bales_1kg_sold != null ? Number(source.bales_1kg_sold) : calc1kgBales;
+      const twoKgAmount = source.money_2kg_collected != null ? Number(source.money_2kg_collected) : calc2kgAmt;
+      const twoKgBales = source.bales_2kg_sold != null ? Number(source.bales_2kg_sold) : calc2kgBales;
+      const totalAmount = source.total_money_collected != null ? Number(source.total_money_collected) : (oneKgAmount + twoKgAmount);
+      const totalBales = source.total_bales_sold != null ? Number(source.total_bales_sold) : (oneKgBales + twoKgBales);
+
+      return {
+        records,
+        oneKgAmount,
+        oneKgBales,
+        twoKgAmount,
+        twoKgBales,
+        totalAmount,
+        totalBales
+      };
+    }
+
+    function renderSalesRowsHtml(records) {
+      if (!Array.isArray(records) || records.length === 0) {
+        return `
+          <tr>
+            <td colspan="4" class="py-8 px-4 text-center text-sm text-slate-500">
+              No paid bale sales records found for the selected date range.
+            </td>
+          </tr>
+        `;
+      }
+
+      return records.map(raw => {
+        const rec = raw.baleType ? raw : normalizeSalesRecord(raw);
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-700">${rec.date || '—'}</td>
+            <td class="py-3.5 px-4 font-medium text-slate-900">
+              <span>${rec.baleType}</span>
+              <span class="text-xs text-slate-400 font-mono block">${formatNumber(rec.balesSold)} bales</span>
+            </td>
+            <td class="py-3.5 px-4 whitespace-nowrap">${getStatusBadge(rec.status)}</td>
+            <td class="py-3.5 px-4 whitespace-nowrap text-right font-mono font-semibold tabular-nums text-slate-900">${formatMoney(rec.amount)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadSalesTableData() {
+      const oneKgAmountEl = document.getElementById('sales-1kg-amount');
+      const oneKgBalesEl = document.getElementById('sales-1kg-bales');
+      const twoKgAmountEl = document.getElementById('sales-2kg-amount');
+      const twoKgBalesEl = document.getElementById('sales-2kg-bales');
+      const totalAmountEl = document.getElementById('sales-total-amount');
+      const totalBalesEl = document.getElementById('sales-total-bales');
+      const tbodyEl = document.getElementById('sales-table-body');
+      if (!tbodyEl) return;
+
+      tbodyEl.innerHTML = `
+        <tr>
+          <td colspan="4" class="py-8 px-4 text-center text-sm text-slate-500">
+            Loading paid bale sales from API...
+          </td>
+        </tr>
+      `;
+
+      try {
+        const data = await fetchSalesFeed(state.startDate, state.endDate);
+        const {
+          records,
+          oneKgAmount,
+          oneKgBales,
+          twoKgAmount,
+          twoKgBales,
+          totalAmount,
+          totalBales
+        } = extractSalesPayload(data);
+
+        if (oneKgAmountEl) oneKgAmountEl.textContent = formatMoney(oneKgAmount);
+        if (oneKgBalesEl) oneKgBalesEl.textContent = `${formatNumber(oneKgBales)} bales sold`;
+
+        if (twoKgAmountEl) twoKgAmountEl.textContent = formatMoney(twoKgAmount);
+        if (twoKgBalesEl) twoKgBalesEl.textContent = `${formatNumber(twoKgBales)} bales sold`;
+
+        if (totalAmountEl) totalAmountEl.textContent = formatMoney(totalAmount);
+        if (totalBalesEl) totalBalesEl.textContent = `${formatNumber(totalBales)} bales sold`;
+
+        syncSalesRecordsToState(records);
+        tbodyEl.innerHTML = renderSalesRowsHtml(records);
+      } catch (err) {
+        if (oneKgAmountEl) oneKgAmountEl.textContent = formatMoney(0);
+        if (oneKgBalesEl) oneKgBalesEl.textContent = '0 bales sold';
+        if (twoKgAmountEl) twoKgAmountEl.textContent = formatMoney(0);
+        if (twoKgBalesEl) twoKgBalesEl.textContent = '0 bales sold';
+        if (totalAmountEl) totalAmountEl.textContent = formatMoney(0);
+        if (totalBalesEl) totalBalesEl.textContent = '0 bales sold';
+
+        tbodyEl.innerHTML = `
+          <tr>
+            <td colspan="4" class="py-8 px-4 text-center text-sm text-rose-600">
+              Could not load sales data (${err.message}). Check /finances/api/sales-items/.
+            </td>
+          </tr>
+        `;
+      }
+    }
+
+    function renderSalesSection(container) {
+      container.innerHTML = `
+        <div class="fade-in space-y-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-emerald-500 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">1kg Bales Sold</span>
+              <p id="sales-1kg-amount" class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatMoney(0)}</p>
+              <p class="text-xs text-slate-500 mt-1">Amount of money collected</p>
+              <p id="sales-1kg-bales" class="text-sm font-bold font-mono tabular-nums text-emerald-700 mt-3 pt-2.5 border-t border-slate-100">0 bales sold</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-indigo-600 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">2kg Bales Sold</span>
+              <p id="sales-2kg-amount" class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatMoney(0)}</p>
+              <p class="text-xs text-slate-500 mt-1">Amount of money collected</p>
+              <p id="sales-2kg-bales" class="text-sm font-bold font-mono tabular-nums text-indigo-700 mt-3 pt-2.5 border-t border-slate-100">0 bales sold</p>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200/90 border-t-4 border-t-amber-500 p-6 shadow-xs">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Bales Sold</span>
+              <p id="sales-total-amount" class="text-2xl font-bold font-mono tabular-nums text-slate-900 mt-3">${formatMoney(0)}</p>
+              <p class="text-xs text-slate-500 mt-1">Total money collected</p>
+              <p id="sales-total-bales" class="text-sm font-bold font-mono tabular-nums text-amber-700 mt-3 pt-2.5 border-t border-slate-100">0 bales sold</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:px-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Sales Ledger</h3>
+              <p class="text-xs text-slate-500">Filter paid bale sales by date range</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="date" value="${state.startDate}" onchange="handleStartDateChange(this.value)" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+              <input type="date" value="${state.endDate}" onchange="handleEndDateChange(this.value)" class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200/90 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50/80 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    <th class="py-3 px-4">Date</th>
+                    <th class="py-3 px-4">Bale type</th>
+                    <th class="py-3 px-4">Status</th>
+                    <th class="py-3 px-4 text-right">Amount of money</th>
+                  </tr>
+                </thead>
+                <tbody id="sales-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+
+      loadSalesTableData();
+    }
+
+    function renderStandardLedgerSection(container, dept) {
+      const baseDeptTxs = state.transactions.filter(t => t.dept === dept.id);
       const dateScopedTxs = baseDeptTxs.filter(t => matchesDateRange(t.date)).sort((a, b) => new Date(b.date) - new Date(a.date));
       const totalAmt = dateScopedTxs.reduce((s, t) => s + t.amount, 0);
 
@@ -1179,22 +1746,35 @@
       `;
     }
 
-    function savePayrollRates(event) {
-      event.preventDefault();
-      state.payrollRates = {
-        monthlyRate: Math.max(0, Number(document.getElementById('rate-monthly')?.value || 0)),
-        dailyRate: Math.max(0, Number(document.getElementById('rate-daily')?.value || 0)),
-        salesCommissionPerBale: Math.max(0, Number(document.getElementById('rate-sales')?.value || 0))
-      };
-      recalculateAllEmployees();
-      saveState();
-      renderWorkspace();
-      showToast('Updated monthly, daily & sales commission rates');
+    function renderDepartmentView(container, dept) {
+      if (dept.id === 'procurement') {
+        renderProcurementSection(container);
+        return;
+      }
+
+      if (dept.id === 'maintenance') {
+        renderMaintenanceSection(container);
+        return;
+      }
+
+      if (dept.id === 'payroll') {
+        renderPayrollSection(container);
+        return;
+      }
+
+      if (dept.id === 'sales') {
+        renderSalesSection(container);
+        return;
+      }
+
+      renderStandardLedgerSection(container, dept);
     }
+  </script>
 
-    function handleStartDateChange(val) { state.startDate = val; renderWorkspace(); }
-    function handleEndDateChange(val) { state.endDate = val; renderWorkspace(); }
-
+  <!-- ===================================================================== -->
+  <!-- SCRIPT SECTION 8: App Bootstrap                                       -->
+  <!-- ===================================================================== -->
+  <script>
     document.addEventListener('DOMContentLoaded', () => {
       loadState();
       updateHeader();

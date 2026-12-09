@@ -4,7 +4,8 @@ from .views import (procurement_view,
                 PackagingProcurementAPIView, 
                 get_stock_summary,
                 UpdateStockAPIView,
-                PapersByTypeSummaryAPIView
+                PapersByTypeSummaryAPIView,
+                ProcurementFinanceAPIView
                 )
 app_name = 'procurement'
 urlpatterns = [
@@ -15,4 +16,5 @@ urlpatterns = [
     path('api/stock/', get_stock_summary, name='api_stock_summary'),
     path('api/update-stock/', UpdateStockAPIView.as_view(), name='update-stock'),
     path("api/papers-by-type/", PapersByTypeSummaryAPIView.as_view(), name="papers-by-type"),
+    path("api/procurementfinance", ProcurementFinanceAPIView.as_view(), name='procurement-finance'),
 ]

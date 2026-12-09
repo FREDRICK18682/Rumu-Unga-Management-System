@@ -27,10 +27,19 @@ logger = logging.getLogger(__name__)
 BALE_PRICE = Decimal("1500.00")
 VALID_BALE_SIZES = ("1KG", "2KG")
 LATEST_INVENTORY_BALE_STOCK_KEY = "latest_inventory_bale_stock"
+SALES_FINANCE_SYNC_KEY = "sales_finance_sync_status"
 
 
 def sale_home(request):
     return render(request, "sales/sales.html")
+
+
+def _parse_bool(val, default=True):
+    if val is None:
+        return default
+    if isinstance(val, bool):
+        return val
+    return str(val).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _get_db_bales_total():
@@ -65,9 +74,9 @@ def _extract_bale_size(data):
         or ""
     )
     normalized = str(raw_size).strip().upper().replace(" ", "")
-    if "1KG" in normalized or normalized in ("1KGS",):
+    if "1KG" in normalized or normalized in ("1KGS", "1"):
         return "1KG"
-    if "2KG" in normalized or normalized in ("2KGS",):
+    if "2KG" in normalized or normalized in ("2KGS", "2"):
         return "2KG"
     raise ValidationError(
         {"bale_size": "Select a valid unga bale size ('1KG' or '2KG')."}
@@ -92,9 +101,9 @@ def _matches_bale_size(bale, size_field, target_size):
         if part.strip()
     ]
     if target_size == "1KG":
-        return "1KG" in tokens or "1KGS" in tokens
+        return "1KG" in tokens or "1KGS" in tokens or "1" in tokens
     if target_size == "2KG":
-        return "2KG" in tokens or "2KGS" in tokens
+        return "2KG" in tokens or "2KGS" in tokens or "2" in tokens
     return False
 
 
@@ -169,6 +178,116 @@ def _post_bales_credit(*, external_id, total_amount, transaction_date, extra=Non
     except requests.RequestException as exc:
         logger.error("Failed to send unpaid bales record %s to credit app: %s", external_id, exc)
         return False, str(exc)
+
+
+def _resolve_record_bale_size(record, fallback="1KG"):
+    for attr in ("bale_size", "unga_bale_size", "bale_type"):
+        val = getattr(record, attr, None)
+        if val is not None and str(val).strip() != "":
+            normalized = str(val).strip().upper().replace(" ", "")
+            if "2KG" in normalized or normalized in ("2KGS", "2"):
+                return "2KG"
+            if "1KG" in normalized or normalized in ("1KGS", "1"):
+                return "1KG"
+            return str(val).strip()
+    return fallback
+
+
+def _build_sales_finance_payload(*, start_date=None, end_date=None, include_unpaid=True):
+    paid_qs = PaidBalesRecords.objects.all().order_by("-date_bought", "-id")
+    unpaid_qs = RecordsOfUnpaidBales.objects.all().order_by("-date_bought", "-id")
+
+    if start_date:
+        paid_qs = paid_qs.filter(date_bought__gte=start_date)
+        unpaid_qs = unpaid_qs.filter(date_bought__gte=start_date)
+    if end_date:
+        paid_qs = paid_qs.filter(date_bought__lte=end_date)
+        unpaid_qs = unpaid_qs.filter(date_bought__lte=end_date)
+
+    records = []
+    bales_1kg_sold = 0
+    bales_2kg_sold = 0
+    money_1kg_collected = Decimal("0.00")
+    money_2kg_collected = Decimal("0.00")
+    total_money_collected = Decimal("0.00")
+
+    for rec in paid_qs:
+        bales_count = int(getattr(rec, "number_of_bales", 0) or 0)
+        amount = Decimal(str(getattr(rec, "money_collected", None) or "0.00")).quantize(
+            Decimal("0.01")
+        )
+        if amount <= Decimal("0.00") and bales_count > 0:
+            amount = _calculate_bale_total(bales_count)
+
+        bale_size = _resolve_record_bale_size(rec, fallback="1KG")
+        if bale_size == "2KG":
+            bales_2kg_sold += bales_count
+            money_2kg_collected += amount
+        else:
+            bales_1kg_sold += bales_count
+            money_1kg_collected += amount
+
+        total_money_collected += amount
+        tx_date = getattr(rec, "date_bought", None) or timezone.localdate()
+
+        records.append(
+            {
+                "external_id": f"paid-bales-{rec.id}",
+                "source_model": "PaidBalesRecords",
+                "source_id": rec.id,
+                "date": str(tx_date),
+                "bale_size": bale_size,
+                "bale_type": f"{bale_size} Bales",
+                "number_of_bales": bales_count,
+                "bales_sold": bales_count,
+                "status": "Paid",
+                "amount": str(amount),
+            }
+        )
+
+    if include_unpaid:
+        for rec in unpaid_qs:
+            bales_count = int(getattr(rec, "number_of_bales", 0) or 0)
+            amount = Decimal(str(getattr(rec, "total_value", None) or "0.00")).quantize(
+                Decimal("0.01")
+            )
+            if amount <= Decimal("0.00") and bales_count > 0:
+                amount = _calculate_bale_total(bales_count)
+
+            bale_size = _resolve_record_bale_size(rec, fallback="1KG")
+            tx_date = getattr(rec, "date_bought", None) or timezone.localdate()
+
+            records.append(
+                {
+                    "external_id": f"unpaid-bales-{rec.id}",
+                    "source_model": "RecordsOfUnpaidBales",
+                    "source_id": rec.id,
+                    "date": str(tx_date),
+                    "bale_size": bale_size,
+                    "bale_type": f"{bale_size} Bales",
+                    "number_of_bales": bales_count,
+                    "bales_sold": bales_count,
+                    "customer_name": getattr(rec, "customer_name", "") or "",
+                    "phone_number": getattr(rec, "phone_number", "") or "",
+                    "status": "Unpaid",
+                    "amount": str(amount),
+                }
+            )
+
+    return {
+        "department": "sales",
+        "start_date": str(start_date) if start_date else None,
+        "end_date": str(end_date) if end_date else None,
+        "summary": {
+            "bales_1kg_sold": bales_1kg_sold,
+            "money_1kg_collected": str(money_1kg_collected.quantize(Decimal("0.01"))),
+            "bales_2kg_sold": bales_2kg_sold,
+            "money_2kg_collected": str(money_2kg_collected.quantize(Decimal("0.01"))),
+            "total_bales_sold": bales_1kg_sold + bales_2kg_sold,
+            "total_money_collected": str(total_money_collected.quantize(Decimal("0.01"))),
+        },
+        "records": records,
+    }
 
 
 # API to send the UNpaid Bales data to the credit app
@@ -613,4 +732,106 @@ class ProcessSizedBaleSaleAPIView(APIView):
                 "total_amount": str(total_amount),
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class SendSalesToFinancesAPIView(APIView):
+    """Pick sales bale records and send them to the finances app."""
+
+    def get(self, request):
+        raw_start = request.query_params.get("start_date")
+        raw_end = request.query_params.get("end_date")
+        include_unpaid = _parse_bool(request.query_params.get("include_unpaid"), True)
+
+        start_date = parse_date(raw_start) if raw_start else None
+        end_date = parse_date(raw_end) if raw_end else None
+        if raw_start and start_date is None:
+            return Response(
+                {"error": "Invalid start_date format. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if raw_end and end_date is None:
+            return Response(
+                {"error": "Invalid end_date format. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payload = _build_sales_finance_payload(
+            start_date=start_date,
+            end_date=end_date,
+            include_unpaid=include_unpaid,
+        )
+        return Response(payload, status=status.HTTP_200_OK)
+
+    def post(self, request):
+        raw_start = request.data.get("start_date")
+        raw_end = request.data.get("end_date")
+        include_unpaid = _parse_bool(request.data.get("include_unpaid"), True)
+
+        start_date = parse_date(str(raw_start)) if raw_start else None
+        end_date = parse_date(str(raw_end)) if raw_end else None
+        if raw_start and start_date is None:
+            return Response(
+                {"error": "Invalid start_date format. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if raw_end and end_date is None:
+            return Response(
+                {"error": "Invalid end_date format. Use YYYY-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        payload = _build_sales_finance_payload(
+            start_date=start_date,
+            end_date=end_date,
+            include_unpaid=include_unpaid,
+        )
+
+        finances_url = (
+            request.data.get("target_url")
+            or getattr(settings, "FINANCES_SALES_API_URL", None)
+            or "http://127.0.0.1:8000/finances/api/sales-items/"
+        )
+
+        headers = {"Content-Type": "application/json"}
+        api_key = getattr(settings, "FINANCES_API_KEY", None) or getattr(
+            settings, "CREDIT_API_KEY", None
+        )
+        if api_key:
+            headers["X-API-Key"] = api_key
+
+        try:
+            response = requests.post(finances_url, json=payload, headers=headers, timeout=10)
+            response.raise_for_status()
+            finances_response = response.json() if response.content else {"status": "received"}
+        except requests.RequestException as exc:
+            logger.error("Failed to send sales data to finances app (%s): %s", finances_url, exc)
+            return Response(
+                {
+                    "sent": False,
+                    "target_url": finances_url,
+                    "error": str(exc),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        cache.set(
+            SALES_FINANCE_SYNC_KEY,
+            {
+                "synced_at": timezone.now().isoformat(),
+                "target_url": finances_url,
+                "record_count": len(payload["records"]),
+            },
+            timeout=None,
+        )
+
+        return Response(
+            {
+                "sent": True,
+                "target_url": finances_url,
+                "record_count": len(payload["records"]),
+                "summary": payload["summary"],
+                "finances_response": finances_response,
+            },
+            status=status.HTTP_200_OK,
         )

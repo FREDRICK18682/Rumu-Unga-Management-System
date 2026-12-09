@@ -289,3 +289,83 @@ def consume_bags_for_bales(number_of_bales: int) -> dict:
         "bags_used": bags_used,
         "remaining_stock": new_stock,
     }
+
+class ProcurementFinanceAPIView(APIView):
+    """
+    Returns MaizeProcurement and PackagingProcurement (papers) records formatted
+    for consumption by the `finances` app.
+    Optional query params:
+      - start_date: YYYY-MM-DD
+      - end_date: YYYY-MM-DD
+    """
+
+    def get(self, request):
+        start_date = request.query_params.get("start_date")
+        end_date = request.query_params.get("end_date")
+
+        maize_qs = MaizeProcurement.objects.all()
+        papers_qs = PackagingProcurement.objects.filter(number_of_papers__gt=0)
+
+        if start_date:
+            maize_qs = maize_qs.filter(date_bought__gte=start_date)
+            papers_qs = papers_qs.filter(date_bought__gte=start_date)
+        if end_date:
+            maize_qs = maize_qs.filter(date_bought__lte=end_date)
+            papers_qs = papers_qs.filter(date_bought__lte=end_date)
+
+        maize_items = [
+            {
+                "id": f"maize-{row.id}",
+                "source_model": "MaizeProcurement",
+                "source_id": row.id,
+                "item_name": "Maize Bags Bought",
+                "category": "Maize",
+                "number_of_items": row.number_of_bags,
+                "unit": "bags",
+                "cost": str(row.cost),
+                "date_bought": row.date_bought.isoformat(),
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+            }
+            for row in maize_qs.order_by("-date_bought", "-id")
+        ]
+
+        paper_items = [
+            {
+                "id": f"papers-{row.id}",
+                "source_model": "PackagingProcurement",
+                "source_id": row.id,
+                "item_name": f"{(row.type_of_papers or 'Packaging').upper()} Papers",
+                "category": "Papers",
+                "paper_type": (row.type_of_papers or "").upper(),
+                "number_of_items": row.number_of_papers,
+                "unit": "papers",
+                "cost": str(row.cost_of_papers),
+                "date_bought": row.date_bought.isoformat(),
+                "created_at": row.created_at.isoformat() if row.created_at else None,
+            }
+            for row in papers_qs.order_by("-date_bought", "-id")
+        ]
+
+        combined = sorted(
+            maize_items + paper_items,
+            key=lambda x: (x["date_bought"], x["source_id"]),
+            reverse=True,
+        )
+
+        total_maize_cost = sum((Decimal(x["cost"]) for x in maize_items), Decimal("0.00"))
+        total_papers_cost = sum((Decimal(x["cost"]) for x in paper_items), Decimal("0.00"))
+
+        return Response(
+            {
+                "results": combined,
+                "maize": maize_items,
+                "papers": paper_items,
+                "summary": {
+                    "total_maize_cost": str(total_maize_cost),
+                    "total_papers_cost": str(total_papers_cost),
+                    "total_procurement_cost": str(total_maize_cost + total_papers_cost),
+                    "count": len(combined),
+                },
+            },
+            status=status.HTTP_200_OK,
+        )

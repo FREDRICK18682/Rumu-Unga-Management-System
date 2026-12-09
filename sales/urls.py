@@ -1,6 +1,10 @@
 from django.urls import path
 from . import views
-from .views import sale_home, PaidBalesRecordsAPIView, ProcessSizedBaleSaleAPIView, ProcessBaleSalePaymentAPIView, ReceiveBaleStockAPIView, SendUnpaidBalesCreditAPIView, RecordsOfUnpaidBalesAPIView, DailySalesSummeryAPiView
+from .views import (sale_home, PaidBalesRecordsAPIView, 
+                    ProcessSizedBaleSaleAPIView, ProcessBaleSalePaymentAPIView, 
+                    ReceiveBaleStockAPIView, SendUnpaidBalesCreditAPIView, 
+                    RecordsOfUnpaidBalesAPIView, DailySalesSummeryAPiView,
+                    SendSalesToFinancesAPIView)
 
 app_name = 'sale'  
 
@@ -28,4 +32,7 @@ urlpatterns = [
         ProcessSizedBaleSaleAPIView.as_view(),
         name="process_sized_sale",
     ),
+    path("api/send-to-finances/", 
+         SendSalesToFinancesAPIView.as_view(), 
+         name="api-send-to-finances"),
 ]
